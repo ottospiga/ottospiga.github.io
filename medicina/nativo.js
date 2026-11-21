@@ -361,80 +361,244 @@
   };
 
   /* ---------- resumo: leitor pdf.js + índice dos grifos ---------- */
+  // O índice fica na coluna de abas (#pnSlot) quando ela está à vista.
+  // Com a coluna recolhida, no celular ou no modo leitura, ele abre pelo botão "Índice" da pílula.
+  const IC = {
+    idx: '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5.5 4.5h8M5.5 8h8M5.5 11.5h8M2.5 4.5h.01M2.5 8h.01M2.5 11.5h.01"/></svg>',
+    prev: '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3 5 8l5 5"/></svg>',
+    next: '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 3 5 5-5 5"/></svg>',
+    down: '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v8M4.5 7.5 8 11l3.5-3.5M3 13.5h10"/></svg>',
+    ext: '<svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2.5h4v4M13.5 2.5 8 8M12 9.5v4H2.5V4h4"/></svg>',
+    full: '<svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6V2.5H6M13.5 6V2.5H10M2.5 10v3.5H6M13.5 10v3.5H10"/></svg>',
+    x: '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m4 4 8 8M12 4l-8 8"/></svg>'
+  };
+  const MAXW = 1100;   // "Largura" ajusta à tela, mas sem passar disto (no modo leitura a página ficaria enorme)
   V.resumo = async (el, U, ctx, item) => {
     const base = item.dir || "", pdf = item.pdf || base + "resumo.pdf", lib = item.lib || base;
     const res = (U && U.res) || { idx: [] };
     const thumbs = item.thumbs || (item.dir ? base + "thumbs/p-" : null);
-    const toc = item.toc || [];
+    let toc = item.toc || [];
     const P = prog(ctx.ns + ":leitor");
+    const app = document.getElementById("app") || document.body;
     // página → questões da APF que caíram ali
     const apfAt = {};
     if (U && U.apf && item.apfKey) U.apf.forEach(q => (q.link || []).forEach(l => { if (l.t === item.apfKey) (apfAt[l.p] = apfAt[l.p] || []).push(q); }));
     const idxAt = {}; (res.idx || []).forEach(x => (idxAt[x.p] = idxAt[x.p] || []).push(x));
-    let spF = "", side = (res.idx && res.idx.length) || toc.length ? "indice" : "paginas";
-    el.innerHTML = `<div class="nv-reader">
-      <aside class="nv-idx"${(res.idx && res.idx.length) || toc.length || thumbs ? "" : " hidden"}>
-        <div class="nv-frow nv-sidetabs">${(res.idx && res.idx.length) || toc.length ? `<button class="chip sm" data-side="indice">Índice</button>` : ""}${thumbs ? `<button class="chip sm" data-side="paginas">Páginas</button>` : ""}</div>
-        <div class="nv-idxlist" id="ri"></div>
-      </aside>
-      <div class="nv-pdf">
-        <div class="nv-ptools"><button class="btn" data-nav="-1" aria-label="Página anterior">‹</button><label>p. <input id="pgin" type="number" min="1" value="1" style="width:56px"></label><span id="pgt"></span><button class="btn" data-nav="1" aria-label="Próxima página">›</button>
-          <span class="nv-zoom"><button class="btn" data-z="-1" aria-label="Diminuir">−</button><button class="btn" data-z="1" aria-label="Aumentar">+</button><button class="btn" data-z="0">Largura</button></span>
-          <a class="btn" href="${pdf}" target="_blank" rel="noopener" style="margin-left:auto">Abrir PDF ↗</a><a class="btn" href="${pdf}" download>Baixar</a></div>
+    const temIdx = () => !!((res.idx && res.idx.length) || toc.length);
+    let spF = "", side = temIdx() ? "indice" : "paginas";
+    el.innerHTML = `<div class="nv-reader"><div class="nv-pdf">
         <div class="nv-pscroll" id="ps"><div class="nv-msg">Carregando o resumo…</div></div>
+        <div class="nv-sheet" hidden role="dialog" aria-label="Índice do resumo">
+          <div class="nv-sheet-h"><b>${esc(item.label || "Resumo")}</b><button class="nv-sheet-x" data-fechar aria-label="Fechar o índice">${IC.x}</button></div>
+        </div>
+        <div class="nv-pill" role="toolbar" aria-label="Controles do leitor">
+          <button class="pl-idx" data-idx aria-expanded="false" title="Índice">${IC.idx}<span class="pl-t">Índice</span></button><i class="pl-sep pl-idx" aria-hidden="true"></i>
+          <button data-nav="-1" aria-label="Página anterior" title="Página anterior (←)">${IC.prev}</button>
+          <span class="pl-pg"><input class="pl-in" type="number" min="1" value="1" aria-label="Página"><span class="pl-tot">/ –</span></span>
+          <button data-nav="1" aria-label="Próxima página" title="Próxima página (→)">${IC.next}</button>
+          <i class="pl-sep pl-zoom" aria-hidden="true"></i>
+          <button class="pl-zoom pl-zb" data-z="-1" aria-label="Diminuir" title="Diminuir">−</button><button class="pl-zoom" data-z="0" title="Ajustar à largura">Largura</button><button class="pl-zoom pl-zb" data-z="1" aria-label="Aumentar" title="Aumentar">+</button>
+          <i class="pl-sep" aria-hidden="true"></i>
+          <a href="${pdf}" download aria-label="Baixar o PDF" title="Baixar o PDF">${IC.down}</a>
+          <a class="pl-abrir" href="${pdf}" target="_blank" rel="noopener" aria-label="Abrir o PDF em nova aba" title="Abrir o PDF em nova aba">${IC.ext}</a>
+          <button class="pl-ler" data-ler aria-pressed="false" title="Modo leitura">${IC.full}<span class="pl-t">Modo leitura</span></button>
+        </div>
       </div></div>`;
-    const ri = el.querySelector("#ri");
+    const ps = el.querySelector("#ps"), sheet = el.querySelector(".nv-sheet"), pgin = el.querySelector(".pl-in");
+    const idxBtn = el.querySelector("[data-idx]"), lerBtn = el.querySelector("[data-ler]");
+    // o índice é um bloco só, que muda de lugar: coluna de abas ou janela da pílula
+    const idx = document.createElement("div"); idx.className = "nv-idxbox";
+    idx.innerHTML = `<div class="nv-frow nv-sidetabs" role="group" aria-label="Mostrar"></div><div class="nv-idxlist"></div>`;
+    const ri = idx.querySelector(".nv-idxlist"), sideTabs = idx.querySelector(".nv-sidetabs");
+    const narrow = () => matchMedia("(max-width:760px)").matches;
     function apfBadges(p) { return (apfAt[p] || []).map(q => `<button class="tag hot" data-q="${q.id}" title="Abrir a questão">APF SP${q.sp} Q${q.n}</button>`).join(" "); }
+
+    /* ----- onde o índice fica ----- */
+    let naColuna = false;
+    function slotOk() {
+      const s = document.getElementById("pnSlot"), p = document.getElementById("painel");
+      if (!s || !p || p.hidden || app.classList.contains("pn-off") || app.classList.contains("leitura")) return null;
+      return getComputedStyle(p).display === "none" ? null : s;
+    }
+    function place() {
+      const s = slotOk();
+      if (s) { const novo = s.hidden; if (idx.parentNode !== s) s.replaceChildren(idx); s.hidden = false; sheet.hidden = true; naColuna = true; if (novo) abaAVista(); }
+      else { const s2 = document.getElementById("pnSlot"); if (s2 && s2.contains(idx)) { s2.replaceChildren(); s2.hidden = true; } if (idx.parentNode !== sheet) sheet.appendChild(idx); naColuna = false; }
+      el.querySelectorAll(".pl-idx").forEach(b => b.hidden = naColuna);
+      idxBtn.setAttribute("aria-expanded", String(!sheet.hidden));
+      markCur(true);
+    }
+    // com o índice na coluna, a lista de abas ganha um teto (CSS): a aba aberta precisa continuar à vista
+    function abaAVista() {
+      const ab = document.querySelector("#painel .pn-abas"); if (!ab) return;
+      const sel = ab.querySelector('.pn-item[aria-current="true"]') || ab.querySelector('.pn-aba[aria-selected="true"]'); if (!sel) return;
+      const r = sel.getBoundingClientRect(), box = ab.getBoundingClientRect();
+      if (r.top < box.top || r.bottom > box.bottom) ab.scrollTop += (r.top - box.top) - (ab.clientHeight - r.height) / 2;
+    }
+    function sheetOpen(on) { sheet.hidden = !on; idxBtn.setAttribute("aria-expanded", String(on)); if (on) { if (side === "paginas") drawSide(); markCur(true); } }
+    idxBtn.onclick = () => sheetOpen(sheet.hidden);
+    el.querySelector("[data-fechar]").onclick = () => sheetOpen(false);
+
+    /* ----- índice e páginas ----- */
+    const thumbCache = {};
+    let tio = null;
+    function observeThumbs() {
+      if (tio) tio.disconnect();
+      const cs = ri.querySelectorAll("canvas[data-tp]"); if (!cs.length) return;
+      tio = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { tio.unobserve(en.target); renderThumb(+en.target.dataset.tp, en.target); } }), { root: ri, rootMargin: "400px 0px" });
+      cs.forEach(c => tio.observe(c));
+    }
+    async function renderThumb(p, c) {
+      if (!R.doc) return;
+      try {
+        if (!thumbCache[p]) {
+          const page = await R.doc.getPage(p), v1 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: 220 / v1.width });
+          const cv = document.createElement("canvas"); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+          await page.render({ canvasContext: cv.getContext("2d"), viewport: vp }).promise;
+          thumbCache[p] = cv.toDataURL("image/jpeg", .72);
+        }
+        if (c.isConnected) { const img = new Image(); img.alt = ""; img.src = thumbCache[p]; c.replaceWith(img); }
+      } catch (e) {}
+    }
+    function drawTabs() {
+      const opts = (temIdx() ? [["indice", "Índice"]] : []).concat(thumbs || R.doc ? [["paginas", "Páginas"]] : []);
+      sideTabs.innerHTML = opts.map(([k, l]) => `<button class="chip sm" data-side="${k}" aria-pressed="${side === k}">${l}</button>`).join("");
+      sideTabs.querySelectorAll("[data-side]").forEach(b => b.onclick = () => { side = b.dataset.side; drawSide(); });
+    }
     function drawSide() {
-      el.querySelectorAll("[data-side]").forEach(b => b.setAttribute("aria-pressed", b.dataset.side === side));
-      if (side === "paginas" && thumbs) {
+      drawTabs();
+      if (side === "paginas") {
         const n = R.doc ? R.doc.numPages : 0;
-        ri.innerHTML = n ? `<div class="nv-thumbs">${Array.from({ length: n }, (_, i) => i + 1).map(p => `<button class="nv-th ${p === R.cur ? "cur" : ""}" data-p="${p}"><img loading="lazy" src="${thumbs}${String(p).padStart(2, "0")}.jpg" alt="Página ${p}"><span>p.${p}${idxAt[p] ? ` <b>${idxAt[p].length}</b>` : ""}${apfAt[p] ? ` <b class="apf">APF</b>` : ""}</span></button>`).join("")}</div>` : `<div class="nv-msg">Carregando…</div>`;
+        ri.innerHTML = n ? `<div class="nv-thumbs">${Array.from({ length: n }, (_, i) => i + 1).map(p => `<button class="nv-th ${p === R.cur ? "cur" : ""}" data-p="${p}" aria-label="Página ${p}">${thumbs ? `<img loading="lazy" src="${thumbs}${String(p).padStart(2, "0")}.jpg" alt="">` : thumbCache[p] ? `<img src="${thumbCache[p]}" alt="">` : `<canvas data-tp="${p}" style="aspect-ratio:1/${R.ratio || 1.414}"></canvas>`}<span>p.${p}${idxAt[p] ? ` <b>${idxAt[p].length}</b>` : ""}${apfAt[p] ? ` <b class="apf">APF</b>` : ""}</span></button>`).join("")}</div>` : `<p class="nv-hint">Carregando as páginas…</p>`;
       } else if (res.idx && res.idx.length) {
         const sps = Object.keys(res.sp || {}).filter(k => /^SP/.test(k));
         const list = res.idx.filter(x => !spF || ("SP" + x.sp) === spF);
-        ri.innerHTML = `<div class="nv-frow" style="margin-bottom:6px"><button class="chip sm" data-s="" aria-pressed="${!spF}">Tudo</button>${sps.map(k => `<button class="chip sm" data-s="${k}" aria-pressed="${spF === k}">${k}</button>`).join("")}</div>` +
-          list.map(x => `<button class="nv-ix" data-p="${x.p}"><span class="p">p.${x.p}</span><span><b>${esc(x.t)}${x.star ? " ★" : ""}</b><small>${esc(x.lb ? x.lb.join(" · ") : x.pv)}</small>${x.peg ? `<small class="peg">${esc(x.peg)}</small>` : ""}</span></button>`).join("");
+        ri.innerHTML = `<div class="nv-frow nv-spf" style="margin-bottom:6px"><button class="chip sm" data-s="" aria-pressed="${!spF}">Tudo</button>${sps.map(k => `<button class="chip sm" data-s="${k}" aria-pressed="${spF === k}">${k}</button>`).join("")}</div>` +
+          list.map(x => `<button class="nv-ix" data-p="${x.p}" data-ip="${x.p}"><span class="p">p.${x.p}</span><span><b>${esc(x.t)}${x.star ? " ★" : ""}</b><small>${esc(x.lb ? x.lb.join(" · ") : x.pv)}</small>${x.peg ? `<small class="peg">${esc(x.peg)}</small>` : ""}</span></button>`).join("");
       } else {
-        ri.innerHTML = toc.map(t => `<div class="nv-ix"><span class="p">p.${t.p}</span><span><button class="link" data-p="${t.p}">${esc(t.t)}</button>${t.d ? `<small>${esc(t.d)}</small>` : ""}${apfBadges(t.p) ? `<small>${apfBadges(t.p)}</small>` : ""}</span></div>`).join("") +
+        ri.innerHTML = toc.map(t => `<div class="nv-ix${t.lvl ? " sub" : ""}" data-ip="${t.p}"><span class="p">p.${t.p}</span><span><button class="link" data-p="${t.p}">${esc(t.t)}</button>${t.d ? `<small>${esc(t.d)}</small>` : ""}${apfBadges(t.p) ? `<small>${apfBadges(t.p)}</small>` : ""}</span></div>`).join("") +
           (Object.keys(apfAt).length ? `<p class="nv-hint" style="margin-top:10px">As etiquetas roxas são as questões da APF T11 que caíram naquela página.</p>` : "");
       }
-      ri.querySelectorAll("[data-p]").forEach(b => b.onclick = () => R.go(+b.dataset.p));
+      ri.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { R.go(+b.dataset.p); if (!naColuna && narrow()) sheetOpen(false); });
       ri.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { spF = b.dataset.s; drawSide(); });
       ri.querySelectorAll("[data-q]").forEach(b => b.onclick = e => { e.stopPropagation(); ctx.openView(item.apfView || "apf", { f: { mode: "estudo", n: 0 }, ids: [b.dataset.q], start: true }); });
-      if (side === "paginas") { const c = ri.querySelector(".nv-th.cur"); if (c) c.scrollIntoView({ block: "nearest" }); }
+      if (side === "paginas") { if (!thumbs) observeThumbs(); const c = ri.querySelector(".nv-th.cur"); if (c) scrollList(c); }
+      else markCur(true);
     }
-    el.querySelectorAll("[data-side]").forEach(b => b.onclick = () => { side = b.dataset.side; drawSide(); });
-    el.querySelectorAll(".nv-toc [data-p]").forEach(b => b.onclick = () => R.go(+b.dataset.p));
-    const ps = el.querySelector("#ps");
+    // rola só a lista do índice (scrollIntoView mexeria também na coluna inteira)
+    function scrollList(x) {
+      if (!ri.offsetParent) return;
+      const t = x.offsetTop, b = t + x.offsetHeight;
+      if (t < ri.scrollTop + 8 || b > ri.scrollTop + ri.clientHeight - 8) ri.scrollTop = Math.max(0, t - ri.clientHeight / 3);
+    }
+    // o item do índice da página em que você está fica marcado
+    let curMarked = -1;
+    function markCur(force) {
+      if (side === "paginas") { ri.querySelectorAll(".nv-th").forEach(t => t.classList.toggle("cur", +t.dataset.p === R.cur)); const c = ri.querySelector(".nv-th.cur"); if (c && force !== false) scrollList(c); return; }
+      const xs = [...ri.querySelectorAll("[data-ip]")]; if (!xs.length) return;
+      let best = 0; xs.forEach(x => { const p = +x.dataset.ip; if (p <= R.cur && p > best) best = p; });
+      if (!best) best = Math.min(...xs.map(x => +x.dataset.ip));
+      if (best === curMarked && !force) return;
+      curMarked = best;
+      xs.forEach(x => x.classList.toggle("cur", +x.dataset.ip === best));
+      const first = xs.find(x => +x.dataset.ip === best); if (first) scrollList(first);
+    }
+    // sem índice próprio: usa os marcadores do PDF, se houver
+    async function outlineToc() {
+      try {
+        const ol = await R.doc.getOutline(); if (!ol || !ol.length) return [];
+        const total = (function cnt(a) { return a.reduce((s, x) => s + 1 + cnt(x.items || []), 0); })(ol);
+        const maxLvl = total > 60 ? 0 : 1, out = [];
+        async function pageOf(dest) {
+          if (typeof dest === "string") dest = await R.doc.getDestination(dest);
+          if (!Array.isArray(dest) || dest[0] == null) return 0;
+          return typeof dest[0] === "number" ? dest[0] + 1 : (await R.doc.getPageIndex(dest[0])) + 1;
+        }
+        async function walk(a, lvl) { for (const x of a) { let p = 0; try { p = await pageOf(x.dest); } catch (e) {} const t = String(x.title || "").replace(/\s+/g, " ").trim(); if (p && t && !(out.length && out[out.length - 1].t === t && out[out.length - 1].p === p)) out.push({ t, p, lvl }); if (lvl < maxLvl && x.items && x.items.length) await walk(x.items, lvl + 1); } }
+        await walk(ol, 0);
+        return out;
+      } catch (e) { return []; }
+    }
+
+    /* ----- páginas do PDF ----- */
     const R = { doc: null, pages: [], cur: 1, z: P.z || 0, pending: ctx.page || P.page || 0,
-      width() { return this.z ? this.baseW * this.z : ps.clientWidth - 24; },
-      layout() { const w = this.width(); this.pages.forEach(d => { d.style.width = w + "px"; d.style.height = (w * this.ratio) + "px"; d.dataset.w = ""; }); this.go(this.cur, true); },
+      width() { return this.z ? this.baseW * this.z : Math.max(200, Math.min(ps.clientWidth - 24, MAXW)); },
+      layout() {   // muda o tamanho das páginas sem perder o ponto em que você estava
+        const d0 = this.pages[this.cur - 1], top0 = d0 ? d0.offsetTop - ps.offsetTop : 0;
+        const frac = d0 && d0.offsetHeight ? Math.max(0, Math.min(1, (ps.scrollTop - top0) / d0.offsetHeight)) : 0;
+        const w = this.width();
+        this.pages.forEach(d => { d.style.width = w + "px"; d.style.height = (w * this.ratio) + "px"; d.dataset.w = ""; });
+        if (d0) ps.scrollTop = d0.offsetTop - ps.offsetTop + frac * d0.offsetHeight;
+        this.drawVisible();
+      },
+      drawVisible() { const a = ps.scrollTop - 800, b = ps.scrollTop + ps.clientHeight + 800; this.pages.forEach((d, i) => { const t = d.offsetTop - ps.offsetTop; if (t + d.offsetHeight > a && t < b) this.draw(i + 1); }); },
       go(p, quiet) { if (!this.doc) { this.pending = p; return; } p = Math.max(1, Math.min(this.doc.numPages, p)); const d = this.pages[p - 1]; ps.scrollTop = d.offsetTop - ps.offsetTop - 8; this.draw(p); },
       async draw(i) { const d = this.pages[i - 1]; if (!d) return; const w = parseFloat(d.style.width) || this.width(); if (d.dataset.w == w) return; d.dataset.w = w;
         const page = await this.doc.getPage(i); const v1 = page.getViewport({ scale: 1 }); const dpr = Math.min(window.devicePixelRatio || 1, 2);
         const vp = page.getViewport({ scale: w / v1.width * dpr }); const c = d.querySelector("canvas"); c.width = vp.width; c.height = vp.height; c.style.width = w + "px"; c.style.height = (vp.height / dpr) + "px";
         await page.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise; }
     };
+
+    /* ----- modo leitura ----- */
+    function setLer(on) {
+      app.classList.toggle("leitura", on);
+      lerBtn.setAttribute("aria-pressed", String(on));
+      lerBtn.title = on ? "Sair do modo leitura (Esc)" : "Modo leitura";
+      lerBtn.innerHTML = on ? `<span class="pl-t">Sair</span><kbd>esc</kbd>` : `${IC.full}<span class="pl-t">Modo leitura</span>`;
+      place();
+      if (R.doc) { if (!R.z) R.layout(); else R.drawVisible(); }
+    }
+    lerBtn.onclick = () => setLer(!app.classList.contains("leitura"));
+
+    /* ----- eventos: só valem enquanto este leitor estiver na tela ----- */
+    let io = null;
+    const vivo = () => { if (el.isConnected && el.contains(ps)) return true; limpa(); return false; };
+    function onResize() { if (!vivo()) return; place(); if (R.doc && !R.z) R.layout(); }
+    function onPainel() { if (vivo()) place(); }
+    function onKey(e) {
+      if (!vivo()) return;
+      if (e.key === "Escape") {
+        if (!sheet.hidden) { sheetOpen(false); e.preventDefault(); }
+        else if (app.classList.contains("leitura")) { setLer(false); e.preventDefault(); }
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+      if (e.target && e.target.closest && e.target.closest("input,textarea,select,[contenteditable]")) return;
+      if (e.key === "ArrowRight") { R.go(R.cur + 1); e.preventDefault(); }
+      else if (e.key === "ArrowLeft") { R.go(R.cur - 1); e.preventDefault(); }
+    }
+    function limpa() {
+      removeEventListener("resize", onResize); removeEventListener("painel", onPainel); document.removeEventListener("keydown", onKey);
+      if (io) io.disconnect(); if (tio) tio.disconnect();
+    }
+    addEventListener("resize", onResize); addEventListener("painel", onPainel); document.addEventListener("keydown", onKey);
+
+    place();
     drawSide();
     try {
       if (!window.pdfjsLib) await loadScript(lib + "pdf.min.js");
       pdfjsLib.GlobalWorkerOptions.workerSrc = lib + "pdf.worker.min.js";
       R.doc = await pdfjsLib.getDocument(pdf).promise;
-    } catch (e) { ps.innerHTML = `<div class="nv-msg">O leitor não carregou aqui. Use "Abrir PDF".</div>`; return; }
+    } catch (e) { ps.innerHTML = `<div class="nv-msg">O leitor não carregou aqui. Use o botão de abrir o PDF em nova aba, na barra de baixo.</div>`; return; }
+    if (!vivo()) return;
     const p1 = await R.doc.getPage(1), v = p1.getViewport({ scale: 1 }); R.ratio = v.height / v.width; R.baseW = v.width;
-    ps.innerHTML = ""; el.querySelector("#pgt").textContent = "de " + R.doc.numPages;
+    ps.innerHTML = ""; el.querySelector(".pl-tot").textContent = "/ " + R.doc.numPages; pgin.max = R.doc.numPages;
     for (let i = 1; i <= R.doc.numPages; i++) { const d = document.createElement("div"); d.className = "nv-page"; d.dataset.p = i; d.innerHTML = `<canvas></canvas><span>p.${i}</span>`; ps.appendChild(d); R.pages.push(d); }
     R.pages.forEach(d => { const w = R.width(); d.style.width = w + "px"; d.style.height = (w * R.ratio) + "px"; });
-    const io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) R.draw(+en.target.dataset.p); }), { root: ps, rootMargin: "800px 0px" });
+    io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) R.draw(+en.target.dataset.p); }), { root: ps, rootMargin: "800px 0px" });
     R.pages.forEach(d => io.observe(d));
     let last = 0;
-    ps.addEventListener("scroll", () => { const top = ps.scrollTop + ps.clientHeight * .3; let c = 1; for (const d of R.pages) if (d.offsetTop - ps.offsetTop <= top) c = +d.dataset.p; if (c !== R.cur) { R.cur = c; el.querySelector("#pgin").value = c; if (side === "paginas") { ri.querySelectorAll(".nv-th").forEach(t => t.classList.toggle("cur", +t.dataset.p === c)); } } if (Date.now() - last > 1500) { last = Date.now(); P.page = c; SAVE(); } }, { passive: true });
-    el.querySelector("#pgin").onchange = e => R.go(+e.target.value);
+    ps.addEventListener("scroll", () => {
+      const top = ps.scrollTop + ps.clientHeight * .3; let c = 1;
+      for (const d of R.pages) if (d.offsetTop - ps.offsetTop <= top) c = +d.dataset.p;
+      if (c !== R.cur) { R.cur = c; pgin.value = c; markCur(); }
+      if (Date.now() - last > 1500) { last = Date.now(); P.page = c; SAVE(); }
+    }, { passive: true });
+    pgin.onchange = e => R.go(+e.target.value);
     el.querySelectorAll("[data-nav]").forEach(b => b.onclick = () => R.go(R.cur + +b.dataset.nav));
-    el.querySelectorAll("[data-z]").forEach(b => b.onclick = () => { const k = +b.dataset.z; if (!k) R.z = 0; else { const cur = R.z || (ps.clientWidth - 24) / R.baseW; R.z = Math.max(.5, Math.min(3, cur * (k > 0 ? 1.2 : 1 / 1.2))); } P.z = R.z; SAVE(); R.layout(); });
-    window.addEventListener("resize", () => { if (!R.z) R.layout(); });
-    if (side === "paginas") drawSide();
+    el.querySelectorAll("[data-z]").forEach(b => b.onclick = () => { const k = +b.dataset.z; if (!k) R.z = 0; else { const cur = R.z || R.width() / R.baseW; R.z = Math.max(.5, Math.min(3, cur * (k > 0 ? 1.2 : 1 / 1.2))); } P.z = R.z; SAVE(); R.layout(); });
+    if (!temIdx()) { const ot = await outlineToc(); if (ot.length && vivo()) { toc = ot; side = "indice"; } }
+    drawSide();
     if (R.pending) R.go(R.pending);
   };
 
