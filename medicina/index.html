@@ -206,6 +206,7 @@ a{color:var(--acc)}
 .nv-stats b{font-family:var(--f-display);font-size:24px;color:var(--acc);line-height:1.1}
 .nv-stats span{font-size:12px;color:var(--muted)}
 .nv-filters{display:flex;flex-direction:column;gap:10px}
+.nv-start{display:flex;flex-direction:column;gap:14px}   /* modo, rodada e começar não ficam colados (28/11) */
 .nv-frow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
 .nv-flabel{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700;min-width:64px}
 .chip.sm{padding:4px 10px;font-size:12.5px}
@@ -259,6 +260,62 @@ a{color:var(--acc)}
 .nv-cd b{font-size:15px}.nv-cd .g{font-size:12px;color:var(--muted)}.nv-cd .tag{align-self:flex-start}
 .nv-seg{display:inline-flex;gap:4px;margin-left:auto}
 .nv-hint{font-size:13px;color:var(--muted);margin:2px 0}
+/* 28/11 · flashcards (vista nativa): Again / Hard / Good / Easy */
+.btn.acc{border-color:var(--acc);color:var(--acc)}
+.nv-bar i.hard,.dot.hard{background:var(--muted)}.dot.done{background:var(--acc)}
+.nv-hint kbd,.nv-fc kbd{font-family:var(--f-mono);font-size:11px;font-weight:400;border:1px solid var(--line);border-radius:5px;padding:0 5px;color:var(--muted);background:var(--surface)}
+.nv-fc{display:flex;flex-direction:column;gap:12px;min-height:280px}
+.nv-fc-q{font-family:var(--f-display);font-weight:700;font-size:21px;line-height:1.3;max-width:62ch}
+.nv-fc.back .nv-fc-q{font-family:var(--f-body);font-size:15px;color:var(--muted);padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.nv-fc-clue{display:block;font-family:var(--f-body);font-weight:400;font-size:16px;margin-top:6px}
+.nv-fc.back .nv-fc-clue{font-size:14px}
+.nv-fc-img{max-width:100%;max-height:280px;object-fit:contain;align-self:center;border-radius:10px;border:1px solid var(--line);background:#fff}
+.nv-fc-a{margin-top:0;font-size:16px}.nv-fc-a p{font-size:14px;color:var(--muted)}
+.nv-fc-nm{display:block;font-family:var(--f-display);font-weight:800;font-size:20px;color:var(--acc);margin-bottom:2px}
+.nv-fc-rate{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.nv-fc-rate .btn{flex-direction:column;justify-content:center;gap:1px;padding:8px 6px;position:relative}
+.nv-fc-rate .btn small{font-size:11px;font-weight:400;color:var(--muted)}
+.nv-fc-hint{margin-top:auto;text-align:center;font-size:12px;color:var(--muted)}
+.nv-fc{cursor:pointer}
+.nv-fc-filt{padding:0;overflow:hidden}
+.nv-fc-ftog{width:100%;display:flex;align-items:center;gap:10px;border:0;background:none;padding:12px 18px;text-align:left;font:inherit;color:var(--fg);cursor:pointer}
+.nv-fc-ftog:hover{background:var(--bg)}
+.nv-fc-fsum{flex:1;min-width:0;font-size:13.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nv-fc-chev{color:var(--muted);transition:transform .15s}.nv-fc-ftog[aria-expanded="true"] .nv-fc-chev{transform:rotate(180deg)}
+.nv-fc-fbody{padding:4px 18px 16px;border-top:1px solid var(--line);padding-top:14px}
+.nv-fc-zero{padding:4px 10px;font-size:13px}
+.nv-fc-cnt b{color:var(--fg)}.nv-fc-cnt .err{color:#c33a3a}.nv-fc-cnt .ok{color:#1f8a4c}.nv-fc-cnt .acc{color:var(--acc)}
+.nv-fc-bar{height:5px;background:var(--sunk);border-radius:99px;overflow:hidden;margin-top:-6px}.nv-fc-bar i{display:block;height:100%;background:var(--acc);transition:width .2s}
+.nv-fc-rate{margin-top:-4px}.nv-fc-rate .btn[disabled]{opacity:.35;cursor:default}
+.nv-fc-rate .btn{color:#fff;border-color:transparent;background:#5d6d76}
+.nv-fc-rate .btn.err{background:#c33a3a}.nv-fc-rate .btn.ok{background:#1f8a4c}.nv-fc-rate .btn.acc{background:var(--acc)}
+.nv-fc-rate .btn small{color:rgba(255,255,255,.85)}
+.nv-fc-rate .btn:hover:not([disabled]){filter:brightness(1.08)}
+:root[data-theme="dark"] .nv-fc-rate .btn.acc{color:#18242b}:root[data-theme="dark"] .nv-fc-rate .btn.acc small{color:rgba(24,36,43,.8)}
+.nv-fc-nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:-4px}.nv-fc-nav .btn{justify-content:center}.nv-fc-nav .btn[disabled]{opacity:.4;cursor:default}
+.nv-fc-keys{text-align:center}
+/* 28/11 · fluxogramas (vista nativa) */
+.nv-flux h3{margin-bottom:14px}
+.fx-flow{display:flex;flex-direction:column;align-items:center}
+.fx-n{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 14px;max-width:560px;text-align:center;font-size:14px;line-height:1.45}
+.fx-n small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.fx-n.start{background:var(--fg);border-color:var(--fg);color:var(--bg);font-weight:700}
+.fx-n.q{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,var(--surface));font-weight:700}
+.fx-n.alert{border-color:#c33a3a;background:color-mix(in srgb,#c33a3a 9%,var(--surface))}
+.fx-n.ok{border-color:#1f8a4c;background:color-mix(in srgb,#1f8a4c 10%,var(--surface))}
+.fx-n.info{background:var(--sunk)}
+.fx-n .tag{vertical-align:1px;margin-left:2px}
+.fx-ar{width:2px;height:16px;background:var(--muted);opacity:.6;position:relative;margin:0 auto 6px}
+.fx-ar:after{content:"";position:absolute;left:-4px;bottom:-6px;border:5px solid transparent;border-top:6px solid var(--muted)}
+.fx-br{display:grid;gap:12px;width:100%;margin-top:6px}
+.fx-col{display:flex;flex-direction:column;align-items:center}
+.fx-lbl{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:4px 0 6px;text-align:center}
+.fx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.fx-grid .fx-n{max-width:none;text-align:left}.fx-grid h4{margin:0 0 4px;font-family:var(--f-display);font-size:15px}
+.fx-grid ul{margin:0;padding-left:16px}.fx-grid li{margin:2px 0}
+.fx-key{font-size:12.5px;color:var(--muted)}.fx-key>span:not(.nv-flabel){display:inline-flex;align-items:center;gap:6px}
+.fx-key i.fx-n{display:inline-block;width:16px;height:11px;padding:0;border-radius:3px}
+@media (max-width:700px){.fx-br{grid-template-columns:minmax(0,1fr)!important}.nv-fc-q{font-size:18px}.nv-fc-keys{display:none}.nv-fc-ftog{padding:12px 14px}.nv-fc-fbody{padding:12px 14px 14px}}
 .nv-pegs{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px}
 .nv-peg{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
 .nv-peg .e{font-size:12px;color:var(--muted)}
@@ -370,8 +427,9 @@ figure.fig .pl{--x-ink:#16202a;--x-ink2:#59666f;--x-ink3:#6f7d8a;--x-ok:#0f6a46;
 
 /* ---------- leitor de PDF: índice na coluna de abas, pílula e modo leitura ---------- */
 /* com índice aberto, a lista de abas ganha um teto e rola sozinha: abas e índice ficam à vista ao mesmo tempo */
-.painel:has(> .pn-slot:not([hidden])) .pn-abas{flex:0 1 auto;max-height:46vh;min-height:0;overflow-y:auto}
-.pn-slot{flex:1 1 0;min-height:220px;display:flex;flex-direction:column;border-top:1px solid var(--line);padding:10px 2px 0}
+.painel:has(> .pn-slot:not([hidden])) .pn-abas{flex:1 1 0;max-height:none;min-height:0;overflow-y:auto}
+/* 28/11: o índice/páginas fica com metade da altura da coluna; abas e itens com o resto */
+.pn-slot{flex:0 0 50%;min-height:180px;display:flex;flex-direction:column;border-top:1px solid var(--line);padding:10px 2px 0}
 .pn-slot[hidden],.app.pn-off .pn-slot{display:none}
 .nv-idxbox{flex:1;min-height:0;display:flex;flex-direction:column}
 .nv-idxbox .nv-sidetabs{margin-bottom:4px}

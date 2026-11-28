@@ -272,6 +272,18 @@ window.SITE = {
     {
       id: "hp", sigla: "HP", ordem: 0, nome: "HP", tema: "Habilidades", cor: "hp", status: "", fase: "5",
       materias: [
+        { id: "ortopedia", nome: "Ortopedia", abas: [
+          { id: "resumo", titulo: "Resumo", itens: [ { label: "Resumo (roxo = caiu na T12)", nativo: "pdf", pdf: "conteudo/hp5/ortopedia/resumo.pdf", ns: "hp5/orto/resumo" } ] },
+          { id: "denso", titulo: "Resumo denso", itens: [ { label: "Resumo denso", nativo: "pdf", pdf: "conteudo/hp5/ortopedia/denso.pdf", ns: "hp5/orto/denso" } ] },
+          { id: "fluxograma", titulo: "Fluxogramas", itens: [ { label: "Trauma, quadril e coluna", nativo: "fluxo", data: "conteudo/hp5/ortopedia/fluxos.js", ns: "hp5/orto/fluxo" } ] },
+          { id: "questoes", titulo: "Questões", itens: [ { label: "Prova 2 da T12 + inéditas", nativo: "provas", data: "conteudo/hp5/ortopedia/data.js", ns: "hp5/orto" }, { label: "Questões em PDF", nativo: "pdf", pdf: "conteudo/hp5/ortopedia/questoes.pdf", ns: "hp5/orto/qpdf" } ] },
+          { id: "flashcards", titulo: "Flashcards", itens: [ { label: "Flashcards", nativo: "flashcards", data: "conteudo/hp5/ortopedia/flashcards.js", ns: "hp5/orto/fc" } ] } ] },
+        { id: "reumato", nome: "Reumato (propedêutica)", abas: [
+          { id: "resumo", titulo: "Resumo", itens: [ { label: "Resumo (roxo = caiu na T11)", nativo: "pdf", pdf: "conteudo/hp5/reumato/resumo.pdf", ns: "hp5/reumato/resumo" } ] },
+          { id: "denso", titulo: "Resumo denso", itens: [ { label: "Resumo denso", nativo: "pdf", pdf: "conteudo/hp5/reumato/denso.pdf", ns: "hp5/reumato/denso" } ] },
+          { id: "fluxograma", titulo: "Fluxogramas", itens: [ { label: "Tipo de dor, caso e teste por região", nativo: "fluxo", data: "conteudo/hp5/reumato/fluxos.js", ns: "hp5/reumato/fluxo" } ] },
+          { id: "questoes", titulo: "Questões", itens: [ { label: "Casos, fotos e objetivas", nativo: "provas", data: "conteudo/hp5/reumato/data.js", ns: "hp5/reumato" }, { label: "Questões em PDF", nativo: "pdf", pdf: "conteudo/hp5/reumato/questoes.pdf", ns: "hp5/reumato/qpdf" } ] },
+          { id: "flashcards", titulo: "Flashcards", itens: [ { label: "Flashcards", nativo: "flashcards", data: "conteudo/hp5/reumato/flashcards.js", ns: "hp5/reumato/fc" } ] } ] },
         { id: "infeccoes", nome: "Infecções", abas: [
           { id: "central", titulo: "Resumo, questões e vídeo", itens: [
             { label: "HP Infecções", src: "hp-infeccoes/infectologia/hp-infeccoes-resumo-questoes-video.html" } ] } ] },

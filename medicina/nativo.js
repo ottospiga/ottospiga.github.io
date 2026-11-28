@@ -2,7 +2,7 @@
    VISTAS NATIVAS (formato novo) — renderizam abas a partir do data.js
    que as páginas "Central" já publicam (window.UC). Nenhum conteúdo novo:
    só uma forma nova de mostrar os mesmos dados.
-   Vistas: raiox · resumo · tabela · provas · abcd · pegadinhas · esquemas · aulas
+   Vistas: raiox · resumo · tabela · provas · abcd · pegadinhas · esquemas · aulas · flashcards · fluxo
    ===================================================================== */
 (function () {
   const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -704,6 +704,117 @@
       el.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { vv.currentTime = +b.dataset.t; vv.play().catch(() => {}); });
     }
     draw();
+  };
+
+  /* =====================================================================
+     FLASHCARDS (28/11) — layout da 1ª versão (filtros compactos em cima, carta direto),
+     com os componentes do site. Again / Hard / Good / Easy como no Anki:
+     Again volta 3 cartas depois; Hard volta no fim. U.cards = [{id, r, q, a, d?, img?}]
+     ===================================================================== */
+  let fcKeys = null;
+  const RATE = [["again", "Again", "err", "volta em 3"], ["hard", "Hard", "", "volta no fim"], ["good", "Good", "ok", ""], ["easy", "Easy", "acc", ""]];
+  V.flashcards = (el, U, ctx) => {
+    const P = prog(ctx.ns + ":fc");
+    const F = P.f = Object.assign({ reg: "", only: "all" }, P.f);
+    const cards = U.cards || [];
+    const regs = [...new Set(cards.map(c => c.r))];
+    const bad = id => P.r[id] === "again" || P.r[id] === "hard";
+    let order = [], i = 0, flip = false, open = false, shuf = false;
+
+    function build(sh) {
+      if (sh != null) shuf = sh;
+      let l = cards.filter(c => (!F.reg || c.r === F.reg) && (F.only !== "bad" || bad(c.id)));
+      order = shuf ? shuffle(l) : l; i = 0; flip = false; draw();
+    }
+    function draw() {
+      const ids = [...new Set(order.map(c => c.id))], n = v => ids.filter(x => P.r[x] === v).length;
+      const nb = cards.filter(c => bad(c.id)).length;
+      const c = order[i];
+      let body;
+      if (!order.length) body = `<section class="nv-card nv-msg">Nenhuma carta com esse filtro.</section>`;
+      else if (i >= order.length) {
+        const ruim = ids.filter(bad).length;
+        body = `<section class="nv-card nv-end"><div class="nv-big">${ids.length - ruim}<small>/${ids.length}</small></div><p>Fim da rodada · Good ou Easy no último toque.</p>
+          <div class="nv-frow">${ruim ? `<button class="btn-pri" id="fcBad">Rever as ${ruim} em Again ou Hard</button>` : ""}<button class="btn" id="fcRe">Recomeçar</button></div></section>`;
+      } else {
+        const img = c.img ? `<img class="nv-fc-img" src="${esc(c.img)}" alt="">` : "";
+        body = `<article class="nv-card nv-fc${flip ? " back" : ""}" id="fcCard">
+            <div class="nv-tags"><span class="tag">${esc(c.r)}</span></div>
+            <div class="nv-fc-q">${c.q}</div>${img}
+            ${flip ? `<div class="nv-expl nv-fc-a">${c.a}${c.d ? `<p>${c.d}</p>` : ""}</div>` : `<div class="nv-fc-hint">toque para virar</div>`}
+          </article>
+          <div class="nv-fc-rate">${RATE.map(([v, l, k, h]) => `<button class="btn ${k}" data-r="${v}" ${flip ? "" : "disabled"}><span>${l}</span><small>${h || "&nbsp;"}</small></button>`).join("")}</div>
+          <div class="nv-fc-nav"><button class="btn" id="fcPrev" ${i ? "" : "disabled"}>← Anterior</button><button class="btn" id="fcNext">Próxima →</button></div>`;
+      }
+      el.innerHTML = `<div class="nv-wrap">
+        <section class="nv-card nv-fc-filt">
+          <button class="nv-fc-ftog" id="fcTog" aria-expanded="${open}"><span class="nv-flabel">Filtros</span>
+            <span class="nv-fc-fsum">${esc(F.reg || "Todas as regiões")} · ${F.only === "bad" ? "só Again + Hard" : "todas as cartas"} · ${shuf ? "embaralhadas" : "na ordem das aulas"}</span><span class="nv-fc-chev" aria-hidden="true">▾</span></button>
+          ${open ? `<div class="nv-filters nv-fc-fbody">
+            ${chipRow("Região", [{ v: "", l: "Todas", n: cards.length }].concat(regs.map(r => ({ v: r, l: r, n: cards.filter(x => x.r === r).length }))), F.reg, "reg", false)}
+            <div class="nv-frow"><span class="nv-flabel">Cartas</span>
+              <button class="chip sm" data-f="only" data-v="all" aria-pressed="${F.only !== "bad"}">Todas</button>
+              <button class="chip sm" data-f="only" data-v="bad" aria-pressed="${F.only === "bad"}">Só Again + Hard<span class="kind">${nb}</span></button></div>
+            <div class="nv-frow"><span class="nv-flabel">Ordem</span>
+              <button class="chip sm" data-s="0" aria-pressed="${!shuf}">Na ordem das aulas</button>
+              <button class="chip sm" data-s="1" aria-pressed="${shuf}">Embaralhar</button></div>
+            <div class="nv-frow"><span class="nv-flabel">Progresso</span><button class="btn nv-fc-zero" id="fcZero">Zerar Again, Hard, Good e Easy</button></div>
+          </div>` : ""}
+        </section>
+        <div class="nv-qtop"><span><b>${order.length ? Math.min(i + 1, order.length) : 0}</b> de <b>${order.length}</b></span>
+          <span class="nv-fc-cnt"><span class="err">Again <b>${n("again")}</b></span> · <span>Hard <b>${n("hard")}</b></span> · <span class="ok">Good <b>${n("good")}</b></span> · <span class="acc">Easy <b>${n("easy")}</b></span></span></div>
+        <div class="nv-fc-bar"><i style="width:${order.length ? Math.min(i, order.length) / order.length * 100 : 0}%"></i></div>
+        ${body}
+        <p class="nv-hint nv-fc-keys"><kbd>espaço</kbd> vira · <kbd>1</kbd> Again · <kbd>2</kbd> Hard · <kbd>3</kbd> Good · <kbd>4</kbd> Easy · <kbd>←</kbd> <kbd>→</kbd> anterior/próxima</p>
+      </div>`;
+      el.querySelector("#fcTog").onclick = () => { open = !open; draw(); };
+      el.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { F[b.dataset.f] = b.dataset.v; SAVE(); build(); });
+      el.querySelectorAll("[data-s]").forEach(b => b.onclick = () => build(b.dataset.s === "1"));
+      const z = el.querySelector("#fcZero"); if (z) z.onclick = () => { P.r = {}; F.only = "all"; SAVE(); build(); };
+      const card = el.querySelector("#fcCard"); if (card) card.onclick = toggle;
+      el.querySelectorAll("[data-r]").forEach(b => b.onclick = () => rate(b.dataset.r));
+      const pv = el.querySelector("#fcPrev"); if (pv) pv.onclick = () => go(-1);
+      const nx = el.querySelector("#fcNext"); if (nx) nx.onclick = () => go(1);
+      const bd = el.querySelector("#fcBad"); if (bd) bd.onclick = () => { F.only = "bad"; SAVE(); build(); };
+      const re = el.querySelector("#fcRe"); if (re) re.onclick = () => build();
+    }
+    function toggle() { if (i < order.length) { flip = !flip; draw(); } }
+    function go(d) { const j = Math.max(0, Math.min(order.length, i + d)); if (j !== i) { i = j; flip = false; draw(); } }
+    function rate(v) {
+      if (!flip || i >= order.length) return;
+      const c = order[i]; P.r[c.id] = v; SAVE();
+      if (v === "again") order.splice(Math.min(i + 4, order.length), 0, c);
+      else if (v === "hard") order.push(c);
+      i++; flip = false; draw();
+    }
+    if (fcKeys) document.removeEventListener("keydown", fcKeys);
+    fcKeys = e => {
+      if (!el.isConnected) { document.removeEventListener("keydown", fcKeys); fcKeys = null; return; }
+      if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === " ") { e.preventDefault(); toggle(); }
+      else if (/^[1-4]$/.test(e.key)) { e.preventDefault(); rate(RATE[+e.key - 1][0]); }
+      else if (e.key === "ArrowRight") go(1); else if (e.key === "ArrowLeft") go(-1);
+    };
+    document.addEventListener("keydown", fcKeys);
+    build();
+  };
+
+  /* =====================================================================
+     FLUXOGRAMAS (28/11) — U.fluxos = [{t, html}] com caixas .fx-n (start/q/alert/ok/info),
+     setas .fx-ar, ramos .fx-br/.fx-col/.fx-lbl e grade .fx-grid. "caiu" = .tag.hot
+     ===================================================================== */
+  V.fluxo = (el, U) => {
+    const fx = U.fluxos || [];
+    el.innerHTML = `<div class="nv-wrap wide nv-flux">
+      <section class="nv-card nv-filters">
+        <div class="nv-frow"><span class="nv-flabel">Ir para</span>${fx.map((f, i) => `<button class="chip sm" data-go="${i}">${esc(f.t)}</button>`).join("")}</div>
+        <div class="nv-frow fx-key"><span class="nv-flabel">Legenda</span>
+          <span><i class="fx-n start"></i>início</span><span><i class="fx-n q"></i>pergunta ou decisão</span><span><i class="fx-n alert"></i>urgência ou alerta</span><span><i class="fx-n ok"></i>conduta</span><span><span class="tag hot">caiu</span> já caiu em prova</span></div>
+        ${U.sub ? `<p class="nv-hint">${esc(U.sub)}</p>` : ""}
+      </section>
+      ${fx.map((f, i) => `<section class="nv-card" id="fx${i}"><h3>${esc(f.t)}</h3>${f.html}</section>`).join("")}
+    </div>`;
+    el.querySelectorAll("[data-go]").forEach(b => b.onclick = () => el.querySelector("#fx" + b.dataset.go).scrollIntoView({ behavior: "smooth", block: "start" }));
   };
 
   /* ---------- API para o shell ---------- */
