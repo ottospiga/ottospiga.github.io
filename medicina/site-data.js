@@ -33,7 +33,7 @@ window.SITE = {
             { t: "SP3 · Resistências", short: "SP3", d: "4:44", src: "conteudo/uc15/lab/videos/lab15_sp3.mp4", chap: "3" },
             { t: "SP4 · Sepse e gasometria", short: "SP4", d: "4:19", src: "conteudo/uc15/lab/videos/lab15_sp4.mp4", chap: "4" },
             { t: "SP5 · Hemocultura", short: "SP5", d: "4:20", src: "conteudo/uc15/lab/videos/lab15_sp5.mp4", chap: "5" } ] } ] },
-          { id: "questoes", titulo: "Questões", itens: [ { label: "Questões (T11 + treino)", nativo: "labq", data: "conteudo/uc15/lab/data.js", ns: "uc15/lab" } ] },
+          { id: "questoes", titulo: "Questões", itens: [ { label: "Questões (T9, T10, T11 + treino)", nativo: "labq", data: "conteudo/uc15/lab/data.js", ns: "uc15/lab" } ] },
           { id: "original", titulo: "Discursivas · página completa", itens: [ { label: "Página do Lab UC15 (com as discursivas interativas)", src: "conteudo/uc15/lab/Lab_UC15.html" } ] },
           { id: "veterana", titulo: "Resumo da veterana", itens: [ { label: "Laboratório UC15", nativo: "pdf", pdf: "conteudo/uc15/lab/resumo-veterana.pdf", ns: "uc15/lab/vet" } ] } ] },
         /* Tutoria UC15 no formato misto (Central + v2). APFs transcritas do PDF escaneado; resumo denso = versão enxuta do resumo SP1. */

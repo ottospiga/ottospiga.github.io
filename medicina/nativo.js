@@ -649,18 +649,30 @@
   };
 
   /* ---------- Lab UC15 (dados extraídos do Lab_UC15.html) ---------- */
+  /* src: "T9" | "T10" | "T11" (provas reais) ou "nova" (treino). Discursivas (U.qdisc) entram como resposta escrita + autocorreção. */
+  const labTab = (head, rows) => `<div class="lt-wrap"><table class="lt">${head ? `<thead><tr>${head.map(h => `<th>${h}</th>`).join("")}</tr></thead>` : ""}<tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
   function prepLab(q) {
+    const prova = q.src !== "nova";
+    const tags = [{ l: "SP" + q.sp }, prova ? { l: "caiu na " + q.src + (q.n ? " · Q" + q.n : q.titulo ? " · " + q.titulo.split("—")[0].trim() : ""), c: "hot" } : { l: "treino" }];
+    if (q.k === "d") {
+      const why = i => q.why && q.why[i] ? ` — ${q.why[i]}` : "";
+      const gab = q.curta ? q.resp
+        : q.gaso ? `<ol>${q.resp.map((r, i) => `<li><b>${r}</b>${why(i)}</li>`).join("")}</ol>`
+        : `<ol>${q.rows.map((r, i) => `<li>${r.slice(1).join(" · ")}: <b>${q.opts[q.resp[i]]}</b>${why(i)}</li>`).join("")}</ol>`;
+      return { id: q.id, sp: q.sp, tags: tags.concat({ l: "discursiva" }), enun: q.enun + (q.head ? labTab(q.head, q.rows) : ""), itens: [], opts: [], gab, com: q.com ? `<span class="tag warn">na prova</span> ${q.com}` : "", pg: [] };
+    }
     return {
-      id: q.id, sp: q.sp,
-      tags: [{ l: "SP" + q.sp }, q.src === "T11" ? { l: "caiu na T11" + (q.n ? " · Q" + q.n : ""), c: "hot" } : { l: "treino" }],
+      id: q.id, sp: q.sp, tags,
       enun: q.enun, itens: [],
       opts: q.alts.map((h, i) => ({ html: h, ok: i === q.gab, why: "" })),
       gabLabel: LET[q.gab], com: (q.com || "") + (q.pega ? `<p><span class="tag warn">pegadinha</span> ${q.pega}</p>` : ""), pg: []
     };
   }
   V.labq = (el, U, ctx) => {
-    const items = U.qobj.map(q => Object.assign({}, q, { tus: [q.src === "T11" ? "T11" : "treino"] }));
-    quiz(el, ctx, { ns: ctx.ns + ":labq", items, turmas: ["T11", "treino"], tuLabel: "Origem", noRep: true, prep: prepLab });
+    const tu = q => q.src === "nova" ? "treino" : q.src;
+    const items = U.qobj.map(q => Object.assign({}, q, { k: "o", tus: [tu(q)] }))
+      .concat((U.qdisc || []).map(q => Object.assign({}, q, { k: "d", tus: [tu(q)] })));
+    quiz(el, ctx, { ns: ctx.ns + ":labq", items, turmas: ["T11", "T10", "T9", "treino"], tuLabel: "Origem", noRep: true, prep: prepLab });
   };
 
   /* ---------- Pato UC15 (dados extraídos do Pato_UC15_Questoes.html) ---------- */
