@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 300" font-family="Inter, Helvetica, Arial, sans-serif">
+<rect width="560" height="300" fill="#fff"/>
+<text x="150" y="22" text-anchor="middle" font-size="14" font-weight="700" fill="#18242b">Perna em corte (4 compartimentos)</text>
+<ellipse cx="150" cy="160" rx="122" ry="108" fill="#f6dccb" stroke="#c48b6c" stroke-width="3"/>
+<ellipse cx="150" cy="160" rx="110" ry="96" fill="#fbeee6" stroke="#7a5c45" stroke-width="3"/>
+<path d="M126 102 Q150 66 214 82 L214 136 L134 112 Z" fill="#f4b4b4" stroke="#7a5c45" stroke-width="2.5"/>
+<path d="M222 132 Q252 146 256 176 L226 162 Z" fill="#cfe3f6" stroke="#7a5c45" stroke-width="2.5"/>
+<path d="M136 120 L208 150 Q180 192 132 180 Z" fill="#d9ecd9" stroke="#7a5c45" stroke-width="2.5"/>
+<path d="M54 180 Q150 280 252 190 Q190 214 124 200 Q86 196 54 180 Z" fill="#efe1f7" stroke="#7a5c45" stroke-width="2.5"/>
+<path d="M92 92 L132 84 L138 122 L104 128 Z" fill="#f3ecd9" stroke="#8a7a60" stroke-width="3" stroke-linejoin="round"/>
+<circle cx="218" cy="146" r="13" fill="#f3ecd9" stroke="#8a7a60" stroke-width="3"/>
+<text x="112" y="112" text-anchor="middle" font-size="11" font-weight="700" fill="#5d4a2e">tíbia</text>
+<text x="232" y="178" text-anchor="middle" font-size="10" font-weight="700" fill="#5d4a2e">fíbula</text>
+<text x="176" y="104" text-anchor="middle" font-size="12" font-weight="800" fill="#a32a2a">anterior</text>
+<text x="272" y="150" font-size="11" font-weight="700" fill="#2b5f8c">lateral</text>
+<text x="158" y="160" text-anchor="middle" font-size="10" font-weight="700" fill="#2f6b3c">post. profundo</text>
+<text x="150" y="228" text-anchor="middle" font-size="12" font-weight="700" fill="#6b3c8c">posterior superficial</text>
+<g stroke="#c33a3a" stroke-width="3" fill="#c33a3a">
+<line x1="170" y1="78" x2="168" y2="54"/><path d="M162 58 L168 44 L175 57 Z"/>
+<line x1="200" y1="88" x2="214" y2="66"/><path d="M207 66 L219 56 L220 71 Z"/></g>
+<text x="40" y="290" font-size="11" fill="#5d6d76">A fáscia não estica: o edema vira pressão.</text>
+<g font-size="13" fill="#18242b">
+<rect x="312" y="44" width="232" height="40" rx="9" fill="#fff" stroke="#d5dde1" stroke-width="2"/><text x="324" y="69"><tspan font-weight="800">1</tspan> Edema no compartimento fechado</text>
+<rect x="312" y="104" width="232" height="40" rx="9" fill="#fff" stroke="#d5dde1" stroke-width="2"/><text x="324" y="129"><tspan font-weight="800">2</tspan> Pressão &gt; pressão capilar</text>
+<rect x="312" y="164" width="232" height="40" rx="9" fill="#fde7e7" stroke="#c33a3a" stroke-width="2"/><text x="324" y="189"><tspan font-weight="800">3</tspan> Sangue não entra: isquemia</text>
+<rect x="312" y="224" width="232" height="54" rx="9" fill="#fde7e7" stroke="#c33a3a" stroke-width="2"/><text x="324" y="246"><tspan font-weight="800">4</tspan> Dor desproporcional, pior ao</text><text x="340" y="266">estiramento passivo (1º sinal)</text></g>
+<g stroke="#a86b12" stroke-width="3" fill="#a86b12"><line x1="428" y1="86" x2="428" y2="98"/><path d="M422 96 L428 104 L434 96 Z"/><line x1="428" y1="146" x2="428" y2="158"/><path d="M422 156 L428 164 L434 156 Z"/><line x1="428" y1="206" x2="428" y2="218"/><path d="M422 216 L428 224 L434 216 Z"/></g>
+</svg>

@@ -817,6 +817,51 @@
     el.querySelectorAll("[data-go]").forEach(b => b.onclick = () => el.querySelector("#fx" + b.dataset.go).scrollIntoView({ behavior: "smooth", block: "start" }));
   };
 
+  /* =====================================================================
+     AULA EM TELAS (28/11, rascunho) — uma tela por tema: tópicos + figura/vídeo do YouTube.
+     U.telas = [{t, tags:[{l,c}], html, img?, cap?, yt?:{id, start?, titulo, canal}}]
+     ===================================================================== */
+  let aulaKeys = null;
+  V.aula = (el, U, ctx) => {
+    const T = U.telas || [], P = prog(ctx.ns + ":aula");
+    let i = Math.min(P.i || 0, Math.max(0, T.length - 1));
+    function media(t) {
+      const fig = t.img ? `<figure class="au-fig"><a href="${esc(t.img)}" target="_blank" rel="noopener" title="Abrir a imagem inteira"><img src="${esc(t.img)}" alt=""></a><figcaption class="au-cap">${t.cap || ""}</figcaption></figure>` : "";
+      if (t.yt) {
+        const y = t.yt, src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(y.id)}?rel=0${y.start ? "&start=" + y.start : ""}`;
+        const href = `https://www.youtube.com/watch?v=${encodeURIComponent(y.id)}${y.start ? "&t=" + y.start + "s" : ""}`;
+        return `<div class="au-yt"><iframe src="${src}" title="${esc(y.titulo)}" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
+          <p class="au-cap">▶ ${esc(y.titulo)} · <span>${esc(y.canal)}</span> · <a href="${href}" target="_blank" rel="noopener">abrir no YouTube</a></p>${fig}`;
+      }
+      return fig;
+    }
+    function draw() {
+      const t = T[i]; P.i = i; SAVE();
+      el.innerHTML = `<div class="nv-wrap wide nv-aula">
+        <div class="nv-qtop"><button class="btn" id="auPrev" ${i ? "" : "disabled"}>← Anterior</button><span><b>${i + 1}</b> de <b>${T.length}</b></span><button class="btn" id="auNext" ${i < T.length - 1 ? "" : "disabled"}>Próxima →</button></div>
+        <div class="nv-fc-bar"><i style="width:${(i + 1) / T.length * 100}%"></i></div>
+        <div class="au-toc">${T.map((x, k) => `<button class="chip sm" data-k="${k}" aria-pressed="${k === i}">${k + 1}. ${esc(x.t)}</button>`).join("")}</div>
+        <article class="nv-card au-tela">
+          <div class="au-head"><h3>${esc(t.t)}</h3><div class="nv-tags">${(t.tags || []).map(g => `<span class="tag ${g.c || ""}">${esc(g.l)}</span>`).join("")}</div></div>
+          <div class="au-body${t.yt || t.img ? "" : " solo"}"><div class="au-txt">${t.html}</div>${t.yt || t.img ? `<div class="au-media">${media(t)}</div>` : ""}</div>
+        </article>
+        <p class="nv-hint" style="text-align:center"><kbd>←</kbd> <kbd>→</kbd> trocam de tela</p>
+      </div>`;
+      el.querySelector("#auPrev").onclick = () => go(-1);
+      el.querySelector("#auNext").onclick = () => go(1);
+      el.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { i = +b.dataset.k; draw(); });
+    }
+    function go(d) { const j = Math.max(0, Math.min(T.length - 1, i + d)); if (j !== i) { i = j; draw(); el.scrollTop = 0; } }
+    if (aulaKeys) document.removeEventListener("keydown", aulaKeys);
+    aulaKeys = e => {
+      if (!el.isConnected) { document.removeEventListener("keydown", aulaKeys); aulaKeys = null; return; }
+      if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === "ArrowRight") go(1); else if (e.key === "ArrowLeft") go(-1);
+    };
+    document.addEventListener("keydown", aulaKeys);
+    draw();
+  };
+
   /* ---------- API para o shell ---------- */
   window.NATIVO = {
     render(el, item, ctx) {
