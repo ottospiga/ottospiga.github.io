@@ -4,6 +4,8 @@
 Fonte: os JSON de MED/6_fase/_questoes (um por UC e matéria; formato em _questoes/FORMATO.md).
 Saída:  medicina/conteudo/<uc>/<materia>/data.js  (window.UC = {banco, turmas, temas, selos})
         e as figuras das questões em .../img/.
+Tabela de fármacos: se houver <nome>_tabela.json ao lado do banco (ex.: UC16_Farmaco_tabela.json), o data.js
+ganha também UC.drugs (a vista "tabela" do nativo.js), com nb = nº de questões do banco que citam o radical k.
 
 Uso:  python3 medicina/bancos.py ~/Documents/MED/6_fase/_questoes
 Só stdlib. Depois rode `python3 medicina/build.py` para conferir os caminhos.
@@ -36,6 +38,7 @@ BANCOS = {
     "UC18_Farmaco.json": ("uc18", "farmaco"),
     "UC18_Fisiopato.json": ("uc18", "fisiopato"),
     "UC18_Tutoria.json": ("uc18", "tutoria"),
+    "UC18_Radio.json": ("uc18", "radio"),
     "HP_Hemato.json": ("hp6", "hemato"),
     "HP_EndoRodrigo.json": ("hp6", "endo-rodrigo"),
     # 5º período (fonte em MED/5_fase/UC15/Fisio/_questoes)
@@ -71,6 +74,30 @@ def limpo(s):
 def norm(s):
     s = unicodedata.normalize("NFKD", s.lower()).encode("ascii", "ignore").decode()
     return re.sub(r"[^a-z0-9]", "", s)
+
+
+def norm_site(s):
+    """Igual ao norm() do nativo.js: sem tags HTML, sem acento, minúsculo."""
+    s = unicodedata.normalize("NFD", re.sub(r"<[^>]+>", "", s or ""))
+    return "".join(c for c in s if not "\u0300" <= c <= "\u036f").lower()
+
+
+def tabela(src, banco):
+    """<nome>_tabela.json ao lado do banco → lista de fármacos para UC.drugs (None se não houver).
+    nb = questões que citam o radical k (ou um dos radicais separados por |) no enunciado, nos itens, nas
+    alternativas, no gabarito ou no tema, comparando sem acento — o mesmo texto em que o botão "N nas provas →"
+    do nativo.js procura, para ele abrir exatamente nb questões; na (treino ABCD) fica 0 se não vier."""
+    f = src.with_name(src.stem + "_tabela.json")
+    if not f.is_file():
+        return None
+    drugs = json.loads(f.read_text(encoding="utf-8"))
+    textos = [norm_site(" ".join([e["enun"]] + e.get("itens", []) + e.get("alts", []) + [e.get("gab", ""), e.get("tema") or ""]))
+              for e in banco]
+    for d in drugs:
+        ks = [k for k in str(d.get("k", "")).split("|") if k]
+        d["nb"] = sum(1 for t in textos if any(k in t for k in ks))
+        d["na"] = d.get("na", 0)
+    return drugs
 
 
 def rotulo_turma(q):
@@ -177,13 +204,17 @@ def gera(src, uc, mat):
     uc_obj = {"banco": banco, "turmas": turmas, "temas": temas, "selos": SELOS}
     if (uc, mat) in ROTULO_FILTRO:
         uc_obj["tuLabel"] = ROTULO_FILTRO[(uc, mat)]
+    drugs = tabela(src, banco)
+    if drugs is not None:
+        uc_obj["drugs"] = drugs
     (pasta / "data.js").write_text(
         "/* {} · gerado por medicina/bancos.py a partir de {} — não editar à mão */\nwindow.UC={};\n".format(
             "{}/{}".format(uc, mat), src.name, json.dumps(uc_obj, ensure_ascii=False, separators=(",", ":"))),
         encoding="utf-8")
     c = collections.Counter(e["selo"] for e in banco)
-    print("{:22} {:4} questões ({} na origem) · OF {} · VE {} · IN {} · sem gabarito {} · {} turmas".format(
-        src.name, len(banco), len(qs), c["OF"], c["VE"], c["IN"], c[""], len(turmas)))
+    print("{:22} {:4} questões ({} na origem) · OF {} · VE {} · IN {} · sem gabarito {} · {} turmas{}".format(
+        src.name, len(banco), len(qs), c["OF"], c["VE"], c["IN"], c[""], len(turmas),
+        " · tabela: {} fármacos, {} caíram".format(len(drugs), sum(1 for d in drugs if d["nb"])) if drugs is not None else ""))
     return len(banco)
 
 

@@ -41,11 +41,13 @@
      ===================================================================== */
   function quiz(el, ctx, cfg) {
     const P = prog(cfg.ns);
-    const F = P.f = Object.assign({ sp: [], tu: [], tema: "", tipo: "", sit: "todas", rep: false, mode: "estudo", n: 10, q: "" }, P.f);
-    const pre = ctx.preset || null;
+    /* inline (embaixo da tela da aula): mesmo progresso (acertos, marcadas) da aba de questões, mas filtros próprios, não salvos */
+    const DEF = { sp: [], tu: [], tema: "", tipo: "", sit: "todas", rep: false, mode: "estudo", n: 10, q: "" };
+    const F = cfg.inline ? Object.assign(DEF, { n: 0 }) : (P.f = Object.assign(DEF, P.f));
+    const pre = cfg.inline ? { ids: cfg.ids, start: true } : (ctx.preset || null);
     let idsF = pre && pre.ids ? pre.ids : null;
     if (pre) Object.assign(F, { sp: [], tu: [], tema: "", tipo: "", sit: "todas", rep: false, q: "" }, pre.f || {});
-    const qMatch = (q) => { if (!F.q) return true; const t = norm(q.enun + " " + (q.itens || []).join(" ") + " " + (q.alts || []).join(" ") + " " + (q.q || "") + " " + (q.o || []).map(x => x[0]).join(" ") + " " + (q.tema || "")); return F.q.split("|").some(k => k && t.includes(norm(k))); };
+    const qMatch = (q) => { if (!F.q) return true; const t = norm(q.enun + " " + (q.itens || []).join(" ") + " " + (q.alts || []).join(" ") + " " + (q.q || "") + " " + (q.o || []).map(x => x[0]).join(" ") + " " + (q.gab || "") + " " + (q.tema || "")); return F.q.split("|").some(k => k && t.includes(norm(k))); };
     let round = null; // {list, i, ans:{id:{pick, ok}}, revealed}
 
     function pool() {
@@ -69,6 +71,7 @@
           <div><b>${done ? Math.round(ok / done * 100) + "%" : "–"}</b><span>acertos</span></div>
           <div><b>${Object.keys(P.mark).length}</b><span>marcadas</span></div>
         </div>
+        ${idsF ? `<section class="nv-card nv-preset"><span>Só as <b>${pool().length}</b> questões de <b>${esc(pre && pre.label || "uma seleção")}</b></span><button class="link" id="nvAll">ver todas as questões</button></section>` : ""}
         <section class="nv-card nv-filters">
           ${cfg.busca ? `<div class="nv-frow"><input type="search" id="nvQ" placeholder="Buscar nas questões (ex.: nitrofurantoína)" value="${esc(F.q.includes("|") ? F.q.split("|")[0] : F.q)}" aria-label="Buscar"></div>` : ""}
           ${(o => o.length ? chipRow(cfg.spLabel || "SP", o, F.sp, "sp", true) : "")(spOpts(cfg.items, q => q.sp))}
@@ -89,7 +92,7 @@
           </div>
           <div class="nv-frow" style="justify-content:space-between">
             <span><b>${pl.length}</b> questões com esses filtros</span>
-            <button class="btn-pri" id="nvGo" ${pl.length ? "" : "disabled"}>Começar ${Math.min(pl.length, F.n || pl.length)} questões</button>
+            <button class="btn-pri" id="nvGo" ${pl.length ? "" : "disabled"}>Começar ${idsF ? pl.length : Math.min(pl.length, F.n || pl.length)} questões</button>
           </div>
         </section>
       </div>`;
@@ -104,8 +107,9 @@
       const g = el.querySelector("#nvTipo"); if (g) g.onchange = () => { F.tipo = g.value; SAVE(); drawSetup(); };
       const r = el.querySelector("#nvRep"); if (r) r.onchange = () => { F.rep = r.checked; SAVE(); drawSetup(); };
       const qi = el.querySelector("#nvQ"); if (qi) qi.onchange = () => { F.q = qi.value.trim(); SAVE(); drawSetup(); };
+      const al = el.querySelector("#nvAll"); if (al) al.onclick = () => { idsF = null; drawSetup(); };
       el.querySelector("#nvGo").onclick = () => {
-        const list = (cfg.keepOrder && (idsF || F.mode === "prova") ? pl : shuffle(pl)).slice(0, F.n || pl.length).map(q => cfg.prep ? cfg.prep(q) : q);
+        const list = (cfg.keepOrder && (idsF || F.mode === "prova") ? pl : shuffle(pl)).slice(0, idsF ? pl.length : (F.n || pl.length)).map(q => cfg.prep ? cfg.prep(q) : q);
         round = { list, i: 0, ans: {}, mode: F.mode };
         drawQ();
       };
@@ -127,7 +131,7 @@
         return `<button class="nv-opt ${cls}" data-o="${i}" ${a && study ? "disabled" : ""}><b>${LET[i]}</b><span>${o.html}${show && o.why ? `<small class="why">${o.why}</small>` : ""}</span></button>`;
       }).join("") : "";
       el.innerHTML = `<div class="nv-wrap">
-        <div class="nv-qtop"><button class="link" id="nvBack">← Filtros</button><span>${round.i + 1} de ${round.list.length} · modo ${round.mode}</span></div>
+        <div class="nv-qtop">${cfg.inline ? `<span class="nv-flabel">Questões desta tela</span>` : `<button class="link" id="nvBack">← Filtros</button>`}<span>${round.i + 1} de ${round.list.length}${cfg.inline ? "" : " · modo " + round.mode}</span></div>
         <div class="nv-bar">${bar}</div>
         <article class="nv-card nv-q">
           <div class="nv-tags">${q.tags.map(t => `<span class="tag ${t.c || ""}">${esc(t.l)}</span>`).join("")}</div>
@@ -139,7 +143,7 @@
             ${round.reveal === q.id && !a ? `<div class="nv-expl"><b>Gabarito:</b> ${q.gab}${q.com ? `<p>${q.com}</p>` : ""}</div>
               <div class="nv-frow"><span>Como foi?</span><button class="btn ok" data-self="1">Acertei</button><button class="btn err" data-self="0">Errei</button></div>` : ""}`}
           ${show ? `<div class="nv-expl ${a.ok ? "ok" : "err"}"><b>${a.ok ? "Certo." : "Errado."}</b> ${q.opts.length ? "Gabarito: " + q.gabLabel + "." : ""} ${q.opts.length && q.com ? `<p>${q.com}</p>` : !q.opts.length ? `<p>Gabarito: ${q.gab}</p>${q.com ? `<p>${q.com}</p>` : ""}` : ""}
-            ${(q.pg && q.pg.length && cfg.resumoTab) || (q.drugs && q.drugs.length) ? `<div class="nv-links">${cfg.resumoTab ? (q.pg || []).slice(0, 2).map(p => `<button class="link" data-pg="${p}">Resumo p.${p} →</button>`).join("") : ""}${(q.drugs || []).map(d => `<button class="link" data-tb="${esc(d.s)}">${esc(d.s)} na tabela →</button>`).join("")}</div>` : ""}${q.tabLinks && q.tabLinks.length ? `<div class="nv-links">${q.tabLinks.map(l => `<button class="link" data-tab="${l.tab}" data-page="${l.page}" data-item="${l.item || 0}">${esc(l.label)} →</button>`).join("")}</div>` : ""}</div>` : ""}
+            ${(q.pg && q.pg.length && cfg.resumoTab) || (q.drugs && q.drugs.length) ? `<div class="nv-links">${cfg.resumoTab ? (q.pg || []).slice(0, 2).map(p => `<button class="link" data-pg="${p}">Resumo p.${p} →</button>`).join("") : ""}${(q.drugs || []).map(d => `<button class="link" data-tb="${esc(d.s)}">${esc(d.s)} na tabela →</button>`).join("")}</div>` : ""}${q.tabLinks && q.tabLinks.length ? `<div class="nv-links">${q.tabLinks.map(l => `<button class="link" data-tab="${l.tab}" data-page="${l.page}" data-item="${l.item || 0}">${esc(l.label)} →</button>`).join("")}</div>` : ""}${aulaRefs(q).length ? `<div class="nv-links nv-aulalinks">${aulaRefs(q).map((r, j) => `<button class="link" data-au="${j}">Rever na aula: ${esc(r.D.telas[r.k].t)} →</button>`).join("")}</div>` : ""}</div>` : ""}
           <div class="nv-frow nv-actions">
             <button class="btn" id="nvMark" aria-pressed="${!!P.mark[q.id]}">${P.mark[q.id] ? "Marcada para revisar" : "Marcar para revisar"}</button>
             ${a || (!q.opts.length && round.reveal === q.id && a) ? "" : ""}
@@ -147,7 +151,7 @@
           </div>
         </article>
       </div>`;
-      el.querySelector("#nvBack").onclick = () => { round = null; idsF = null; drawSetup(); };
+      const bk = el.querySelector("#nvBack"); if (bk) bk.onclick = () => { round = null; idsF = null; drawSetup(); };
       el.querySelector("#nvMark").onclick = () => { if (P.mark[q.id]) delete P.mark[q.id]; else P.mark[q.id] = 1; SAVE(); drawQ(); };
       el.querySelectorAll("[data-o]").forEach(b => b.onclick = () => {
         if (a && study) return;
@@ -163,23 +167,29 @@
       bindPg(el, ctx);
       el.querySelectorAll("[data-tb]").forEach(b => b.onclick = () => ctx.openView("tabela", { q: b.dataset.tb }));
       el.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => ctx.openTab(b.dataset.tab, { page: +b.dataset.page, item: +b.dataset.item || 0 }));
+      el.querySelectorAll("[data-au]").forEach(b => b.onclick = () => aulaPop(aulaRefs(q)[+b.dataset.au], ctx));
       const n = el.querySelector("#nvNext"); if (n) n.onclick = next;
-      el.scrollTop = 0; el.closest(".viewer")?.scrollTo?.(0, 0);
+      if (!cfg.inline) { el.scrollTop = 0; el.closest(".viewer")?.scrollTo?.(0, 0); }
     }
-    function next() { if (round.i + 1 < round.list.length) { round.i++; drawQ(); } else drawEnd(); }
+    function aulaRefs(q) { return (cfg.aulaMap && cfg.aulaMap[q.id]) || []; }
+    function next() { if (round.i + 1 < round.list.length) { round.i++; drawQ(); } else drawEnd(); if (cfg.inline) el.scrollIntoView({ block: "start", behavior: "smooth" }); }
 
     function drawEnd() {
       const tot = round.list.length, ok = round.list.filter(q => round.ans[q.id]?.ok).length;
       el.innerHTML = `<div class="nv-wrap">
         <section class="nv-card nv-end"><div class="nv-big">${ok}<small>/${tot}</small></div><p>${Math.round(ok / tot * 100)}% de acertos nesta rodada.</p>
-          <div class="nv-frow"><button class="btn-pri" id="nvAgain">Nova rodada</button><button class="btn" id="nvBack">Voltar aos filtros</button></div></section>
+          <div class="nv-frow">${cfg.inline ? `<button class="btn" id="nvAgain">Refazer as desta tela</button>${cfg.next ? `<button class="btn-pri" id="nvNextTela">Próxima tela →</button>` : ""}` : `<button class="btn-pri" id="nvAgain">Nova rodada</button><button class="btn" id="nvBack">Voltar aos filtros</button>`}</div></section>
         <section class="nv-card"><h3>Revisar a rodada</h3>
           ${round.list.map((q, i) => { const r = round.ans[q.id]; return `<button class="nv-revrow" data-i="${i}"><span class="dot ${r?.ok ? "ok" : "err"}"></span><span>${esc(q.tags[0]?.l || "")}</span><span class="txt">${esc(strip(q.enun).slice(0, 110))}</span></button>`; }).join("")}
         </section></div>`;
-      el.querySelector("#nvAgain").onclick = () => { round = null; drawSetup(); el.querySelector("#nvGo")?.click(); };
-      el.querySelector("#nvBack").onclick = () => { round = null; drawSetup(); };
+      el.querySelector("#nvAgain").onclick = () => { if (cfg.inline) { begin(); return; } round = null; drawSetup(); el.querySelector("#nvGo")?.click(); };
+      const bk = el.querySelector("#nvBack"); if (bk) bk.onclick = () => { round = null; drawSetup(); };
+      const nt = el.querySelector("#nvNextTela"); if (nt) nt.onclick = () => cfg.next();
       el.querySelectorAll("[data-i]").forEach(b => b.onclick = () => { round.mode = "estudo"; round.i = +b.dataset.i; drawQ(); });
     }
+    /* inline: começa direto, na ordem da tela, modo estudo */
+    function begin() { round = { list: pool().map(q => cfg.prep ? cfg.prep(q) : q), i: 0, ans: {}, mode: "estudo" }; drawQ(); }
+    if (cfg.inline) { begin(); return; }
     drawSetup();
     if (pre && pre.start) startNow();
   }
@@ -224,12 +234,21 @@
   const V = {};
   const bindPg = (el, ctx) => el.querySelectorAll("[data-pg]").forEach(b => b.onclick = () => (b.dataset.it ? ctx.openTab("resumo", { page: +b.dataset.pg, item: +b.dataset.it }) : ctx.openResumo(+b.dataset.pg)));
 
-  V.provas = (el, U, ctx) => {
+  V.provas = (el, U, ctx, item) => {
     const order = t => /^PM/.test(t) ? 100 + (+t.replace(/\D/g, "") || 99) : (+t.replace(/\D/g, "") || 200);
     const turmas = U.turmas || [...new Set(U.banco.flatMap(q => q.tus || []))].sort((a, b) => order(a) - order(b));
     const items = U.banco.map(q => Object.assign({}, q, { grupo: q.alts && q.alts.length ? "Só objetivas" : "Só discursivas" }));
-    quiz(el, ctx, { ns: ctx.ns + ":provas", items, turmas, tuLabel: U.tuLabel, temas: U.temas || [...new Set(U.banco.map(q => q.tema))], grupos: ["Só objetivas", "Só discursivas"], busca: true, resumoTab: true,
+    const run = aulaMap => quiz(el, ctx, { ns: ctx.ns + ":provas", items, turmas, tuLabel: U.tuLabel, temas: U.temas || [...new Set(U.banco.map(q => q.tema))], grupos: ["Só objetivas", "Só discursivas"], busca: true, resumoTab: true, aulaMap,
       prep: q => Object.assign(prepBanco(q, U.selos), { drugs: drugLinks(U.drugs, q.enun + " " + (q.itens || []).join(" ") + " " + (q.alts || []).join(" ") + " " + (q.gab || "")) }) });
+    const aulas = (item && item.aulas) || [];
+    if (!aulas.length) { run(null); return; }
+    /* questão → telas da aula da SP (U.ref = {id: [k, ...]}, as telas onde ela está grifada primeiro) */
+    Promise.all(aulas.map(a => loadData(a.data).then(D => ({ a, D })).catch(() => null))).then(L => {
+      const map = {};
+      L.filter(Boolean).forEach(({ a, D }) => Object.entries(D.ref || {}).forEach(([id, ks]) => ks.forEach(k => (map[id] = map[id] || []).push({ a, D, k }))));
+      Object.keys(map).forEach(id => { map[id] = map[id].slice(0, 2); });
+      run(map);
+    });
   };
 
   V.abcd = (el, U, ctx) => {
@@ -761,14 +780,14 @@
       el.innerHTML = `<div class="nv-wrap">
         <section class="nv-card nv-fc-filt">
           <button class="nv-fc-ftog" id="fcTog" aria-expanded="${open}"><span class="nv-flabel">Filtros</span>
-            <span class="nv-fc-fsum">${esc(F.reg || "Todas as regiões")} · ${F.only === "bad" ? "só Again + Hard" : "todas as cartas"} · ${shuf ? "embaralhadas" : "na ordem das aulas"}</span><span class="nv-fc-chev" aria-hidden="true">▾</span></button>
+            <span class="nv-fc-fsum">${esc(F.reg || U.todas || "Todas as regiões")} · ${F.only === "bad" ? "só Again + Hard" : "todas as cartas"} · ${shuf ? "embaralhadas" : (U.ordem || "na ordem das aulas")}</span><span class="nv-fc-chev" aria-hidden="true">▾</span></button>
           ${open ? `<div class="nv-filters nv-fc-fbody">
-            ${chipRow("Região", [{ v: "", l: "Todas", n: cards.length }].concat(regs.map(r => ({ v: r, l: r, n: cards.filter(x => x.r === r).length }))), F.reg, "reg", false)}
+            ${chipRow(U.rotulo || "Região", [{ v: "", l: "Todas", n: cards.length }].concat(regs.map(r => ({ v: r, l: r, n: cards.filter(x => x.r === r).length }))), F.reg, "reg", false)}
             <div class="nv-frow"><span class="nv-flabel">Cartas</span>
               <button class="chip sm" data-f="only" data-v="all" aria-pressed="${F.only !== "bad"}">Todas</button>
               <button class="chip sm" data-f="only" data-v="bad" aria-pressed="${F.only === "bad"}">Só Again + Hard<span class="kind">${nb}</span></button></div>
             <div class="nv-frow"><span class="nv-flabel">Ordem</span>
-              <button class="chip sm" data-s="0" aria-pressed="${!shuf}">Na ordem das aulas</button>
+              <button class="chip sm" data-s="0" aria-pressed="${!shuf}">${U.ordem ? U.ordem.charAt(0).toUpperCase() + U.ordem.slice(1) : "Na ordem das aulas"}</button>
               <button class="chip sm" data-s="1" aria-pressed="${shuf}">Embaralhar</button></div>
             <div class="nv-frow"><span class="nv-flabel">Progresso</span><button class="btn nv-fc-zero" id="fcZero">Zerar Again, Hard, Good e Easy</button></div>
           </div>` : ""}
@@ -830,43 +849,97 @@
   };
 
   /* =====================================================================
-     AULA EM TELAS (28/11, rascunho) — uma tela por tema: tópicos + figura/vídeo do YouTube.
-     U.telas = [{t, tags:[{l,c}], html, img?, cap?, yt?:{id, start?, titulo, canal}}]
+     AULA EM TELAS (28/11; por SP e ligada às questões em 03/12) — uma tela por tema:
+     tópicos + figura/vídeo do YouTube.
+     U.telas = [{t, sl?, tags:[{l,c}], html, img?, cap?, figs?:[{src,cap}], wide?, yt?:{id, start?, titulo, canal}, qs?:[ids]}]
+     U.sp, U.titulo, U.qtab (aba das questões), U.nsp (questões da SP no banco), U.ref = {id da questão: [telas]}
+     wide = figura embaixo do texto, na largura toda (esquemas com muito texto).
      ===================================================================== */
-  let aulaKeys = null;
-  V.aula = (el, U, ctx) => {
-    const T = U.telas || [], P = prog(ctx.ns + ":aula");
-    let i = Math.min(P.i || 0, Math.max(0, T.length - 1));
-    function media(t) {
-      const fig = t.img ? `<figure class="au-fig"><a href="${esc(t.img)}" target="_blank" rel="noopener" title="Abrir a imagem inteira"><img src="${esc(t.img)}" alt=""></a><figcaption class="au-cap">${t.cap || ""}</figcaption></figure>` : "";
-      if (t.yt) {
-        const y = t.yt, src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(y.id)}?rel=0${y.start ? "&start=" + y.start : ""}`;
-        const href = `https://www.youtube.com/watch?v=${encodeURIComponent(y.id)}${y.start ? "&t=" + y.start + "s" : ""}`;
-        return `<div class="au-yt"><iframe src="${src}" title="${esc(y.titulo)}" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
-          <p class="au-cap">▶ ${esc(y.titulo)} · <span>${esc(y.canal)}</span> · <a href="${href}" target="_blank" rel="noopener">abrir no YouTube</a></p>${fig}`;
-      }
-      return fig;
+  function auMedia(t) {
+    const figs = (t.figs || []).concat(t.img ? [{ src: t.img, cap: t.cap }] : []);
+    const fig = figs.map(f => `<figure class="au-fig"><a href="${esc(f.src)}" target="_blank" rel="noopener" title="Abrir a imagem inteira"><img src="${esc(f.src)}" alt="" loading="lazy"></a>${f.cap ? `<figcaption class="au-cap">${f.cap}</figcaption>` : ""}</figure>`).join("");
+    if (t.yt) {
+      const y = t.yt, src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(y.id)}?rel=0${y.start ? "&start=" + y.start : ""}`;
+      const href = `https://www.youtube.com/watch?v=${encodeURIComponent(y.id)}${y.start ? "&t=" + y.start + "s" : ""}`;
+      return `<div class="au-yt"><iframe src="${src}" title="${esc(y.titulo)}" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
+        <p class="au-cap">▶ ${esc(y.titulo)} · <span>${esc(y.canal)}</span> · <a href="${href}" target="_blank" rel="noopener">abrir no YouTube</a></p>${fig}`;
     }
+    return fig;
+  }
+  function auBody(t) {
+    const m = t.yt || t.img || (t.figs && t.figs.length);
+    if (m && t.wide) return `<div class="au-body solo"><div class="au-txt">${t.html}</div></div><div class="au-media wide">${auMedia(t)}</div>`;
+    return `<div class="au-body${m ? "" : " solo"}"><div class="au-txt">${t.html}</div>${m ? `<div class="au-media">${auMedia(t)}</div>` : ""}</div>`;
+  }
+  const auHead = t => `<div class="au-head"><h3>${esc(t.t)}${t.sl ? ` <small class="au-sl">${esc(t.sl)}</small>` : ""}</h3><div class="nv-tags">${(t.tags || []).map(g => `<span class="tag ${g.c || ""}">${esc(g.l)}</span>`).join("")}</div></div>`;
+
+  /* a tela da aula por cima da questão, sem perder a rodada */
+  function aulaPop(ref, ctx) {
+    const t = ref.D.telas[ref.k], qtd = ref.D.telas.length;
+    const ov = document.createElement("div");
+    ov.className = "au-pop"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
+    ov.innerHTML = `<div class="au-pop-in nv-card au-tela">
+        <div class="au-pop-bar"><span class="nv-hint">Aula ${esc(ref.D.titulo || "")} · tela ${ref.k + 1} de ${qtd}</span>
+          <span><button class="btn" id="auPopAba">Abrir na aba Aula →</button> <button class="btn-pri" id="auPopX">Voltar à questão</button></span></div>
+        ${auHead(t)}${auBody(t)}</div>`;
+    const fecha = () => { ov.remove(); document.removeEventListener("keydown", esc_); };
+    const esc_ = e => { if (e.key === "Escape") fecha(); };
+    ov.addEventListener("click", e => { if (e.target === ov) fecha(); });
+    document.body.appendChild(ov);
+    ov.querySelector("#auPopX").onclick = fecha;
+    ov.querySelector("#auPopAba").onclick = () => { fecha(); ctx.openTab(ref.a.tab || "aula", { item: ref.a.item || 0, page: ref.k + 1 }); };
+    document.addEventListener("keydown", esc_);
+    ov.querySelector("#auPopX").focus();
+  }
+
+  let aulaKeys = null;
+  V.aula = (el, U, ctx, item) => {
+    const T = U.telas || [], P = prog(ctx.ns + ":aula");
+    /* questões da tela embaixo do conteúdo (item.questoes = {data, ns} = o banco da aba de questões) */
+    const QB = item && item.questoes ? item.questoes : null;
+    let QU = null;
+    if (QB) loadData(QB.data).then(D => { QU = D; if (el.isConnected) inlineQs(); }).catch(() => {});
+    function inlineQs() {
+      const box = el.querySelector("#auIQ"), t = T[i];
+      if (!box || !QU || !(t.qs || []).length) return;
+      const byId = Object.fromEntries(QU.banco.map(q => [q.id, q]));
+      const items = t.qs.map(id => byId[id]).filter(Boolean);
+      quiz(box, ctx, { ns: QB.ns + ":provas", items, ids: items.map(q => q.id), inline: true, keepOrder: true,
+        prep: q => prepBanco(q, QU.selos), next: i < T.length - 1 ? () => { go(1); } : null });
+    }
+    let i = ctx.page ? Math.min(ctx.page - 1, T.length - 1) : Math.min(P.i || 0, Math.max(0, T.length - 1));
+    const qtab = U.qtab || null;
     function draw() {
       const t = T[i]; P.i = i; SAVE();
+      const nq = (t.qs || []).length;
       el.innerHTML = `<div class="nv-wrap wide nv-aula">
-        <div class="nv-qtop"><button class="btn" id="auPrev" ${i ? "" : "disabled"}>← Anterior</button><span><b>${i + 1}</b> de <b>${T.length}</b></span><button class="btn" id="auNext" ${i < T.length - 1 ? "" : "disabled"}>Próxima →</button></div>
+        <div class="nv-qtop"><button class="btn" id="auPrev" ${i ? "" : "disabled"}>← Anterior</button><span><b>${i + 1}</b> de <b>${T.length}</b>${U.titulo ? ` · ${esc(U.titulo)}` : ""}</span>
+          <span>${qtab && U.sp ? `<button class="btn" id="auQsp" title="Abre a aba de questões filtrada pela SP">Questões da SP${U.sp}${U.nsp ? ` (${U.nsp})` : ""}</button> ` : ""}<button class="btn" id="auNext" ${i < T.length - 1 ? "" : "disabled"}>Próxima →</button></span></div>
         <div class="nv-fc-bar"><i style="width:${(i + 1) / T.length * 100}%"></i></div>
         <div class="au-toc">${T.map((x, k) => `<button class="chip sm" data-k="${k}" aria-pressed="${k === i}">${k + 1}. ${esc(x.t)}</button>`).join("")}</div>
         <article class="nv-card au-tela">
-          <div class="au-head"><h3>${esc(t.t)}</h3><div class="nv-tags">${(t.tags || []).map(g => `<span class="tag ${g.c || ""}">${esc(g.l)}</span>`).join("")}</div></div>
-          <div class="au-body${t.yt || t.img ? "" : " solo"}"><div class="au-txt">${t.html}</div>${t.yt || t.img ? `<div class="au-media">${media(t)}</div>` : ""}</div>
+          ${auHead(t)}${auBody(t)}
+          ${qtab && nq && !QB ? `<div class="au-qs"><button class="btn-pri" id="auQ">${nq === 1 ? "Fazer a questão" : `Fazer as ${nq} questões`} desta tela →</button><span class="nv-hint">Na dúvida, cada questão traz o link de volta para esta tela.</span></div>` : ""}
         </article>
+        ${QB && nq ? `<section class="au-iq" id="auIQ"><div class="nv-msg">Carregando as questões…</div></section>` : ""}
         <p class="nv-hint" style="text-align:center"><kbd>←</kbd> <kbd>→</kbd> trocam de tela</p>
       </div>`;
       el.querySelector("#auPrev").onclick = () => go(-1);
       el.querySelector("#auNext").onclick = () => go(1);
       el.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { i = +b.dataset.k; draw(); });
+      const q = el.querySelector("#auQ");
+      if (q) q.onclick = () => ctx.openTab(qtab, { item: U.qitem || 0, preset: { ids: t.qs, label: `${U.titulo ? U.titulo + " · " : ""}tela ${i + 1}: ${t.t}`, start: true } });
+      const qs = el.querySelector("#auQsp");
+      if (qs) qs.onclick = () => ctx.openTab(qtab, { item: U.qitem || 0, preset: { f: { sp: [String(U.sp)] } } });
+      const toc = el.querySelector(".au-toc"), cur = toc && toc.querySelector("[aria-pressed=true]");
+      if (cur) toc.scrollLeft = cur.offsetLeft - (toc.clientWidth - cur.offsetWidth) / 2;
+      inlineQs();
     }
-    function go(d) { const j = Math.max(0, Math.min(T.length - 1, i + d)); if (j !== i) { i = j; draw(); el.scrollTop = 0; } }
+    function go(d) { const j = Math.max(0, Math.min(T.length - 1, i + d)); if (j !== i) { i = j; draw(); el.scrollTop = 0; el.closest(".viewer")?.scrollTo?.(0, 0); } }
     if (aulaKeys) document.removeEventListener("keydown", aulaKeys);
     aulaKeys = e => {
       if (!el.isConnected) { document.removeEventListener("keydown", aulaKeys); aulaKeys = null; return; }
+      if (document.querySelector(".au-pop")) return;
       if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === "ArrowRight") go(1); else if (e.key === "ArrowLeft") go(-1);
     };
