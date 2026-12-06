@@ -105,7 +105,7 @@ window.SITE = {
             { t: "SP2–3 · Betalactâmicos", short: "SP2–3", d: "11:02", src: "/videos-5periodo/uc15/farmaco/videos/sp2-3-betalactamicos.mp4" },
             { t: "SP1 · Sulfas e quinolonas", short: "SP1", d: "14:24", src: "/videos-5periodo/uc15/farmaco/videos/sp1-sulfas-quinolonas.mp4" } ] } ] },
           { id: "tabela", titulo: "Tabela", itens: [ { label: "Tabela de fármacos", nativo: "tabela", dir: "uc15/farmaco/central/" } ] },
-          { id: "provas", titulo: "Provas antigas", itens: [ { label: "Questões das provas (T1–T12)", nativo: "provas", dir: "uc15/farmaco/central/" } ] },
+          { id: "provas", titulo: "Provas antigas", itens: [ { label: "Questões das provas (T1–T12 e PMs)", nativo: "provas", dir: "uc15/farmaco/central/" } ] },
           { id: "abcd", titulo: "Treino ABCD", itens: [ { label: "Treino ABCD", nativo: "abcd", dir: "uc15/farmaco/central/" } ] },
           { id: "pegadinhas", titulo: "Pegadinhas", itens: [ { label: "Pegadinhas", nativo: "pegadinhas", dir: "uc15/farmaco/central/" } ] },
           { id: "vespera", titulo: "Véspera", itens: [ { label: "Véspera", nativo: "vespera", dir: "uc15/farmaco/central/", extra: "conteudo/uc15/farmaco/truques.js" } ] },
