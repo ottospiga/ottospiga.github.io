@@ -7,8 +7,7 @@
 window.SITE = {
   /* abas juntadas: endereço antigo → novo ("…/N" = item fixo; "…/+N" = mesmo item + N) */
   redir: {
-    "uc15/farmaco/alvopdf": "uc15/farmaco/resumo/+0",
-    "uc15/farmaco/alvo": "uc15/farmaco/resumo/0",
+    "uc15/farmaco/alvopdf": "uc15/farmaco/resumo/+8",
     "uc15/farmaco/esquemas": "uc15/farmaco/resumo/0",
     "uc15/farmaco/diario": "uc15/farmaco/resumo/7",
     "uc15/farmaco/transcricoes": "uc15/farmaco/aulas/+0"
@@ -78,7 +77,25 @@ window.SITE = {
               toc: [{"p": 1, "t": "O que decide quase toda questão"}, {"p": 1, "t": "SP1 · Uso racional e ITU"}, {"p": 1, "t": "SP2 · Sulfas e quinolonas"}, {"p": 1, "t": "SP3 · β-lactâmicos"}, {"p": 2, "t": "Respiratório, pele e osso: pela alergia"}, {"p": 2, "t": "SP4 · Reserva hospitalar"}, {"p": 2, "t": "SP5 · Síntese proteica, metronidazol e TB"}, {"p": 3, "t": "Pegadinhas que me pegaram (T12)"}, {"p": 3, "t": "Aula × slide × gabarito"}, {"p": 3, "t": "As doses que ela pede"}] },
             { grupo: "Outros resumos", label: "Grifado por SP (SP1–SP5)", nativo: "resumo", dir: "uc15/farmaco/central/" },
             { grupo: "Outros resumos", label: "Diário (SP1–SP3)", nativo: "pdf", pdf: "conteudo/uc15/farmaco/resumo-diario-sp1-3.pdf", thumbs: "conteudo/uc15/farmaco/thumbs-diario/p-", ns: "uc15/farmaco/diario",
-            toc: [{"p": 1, "t": "Como ela pensa"}, {"p": 2, "t": "SP1 · ITU e antissépticos"}, {"p": 3, "t": "SP2 · Sulfas e quinolonas"}, {"p": 4, "t": "SP3 · Mecanismo e penicilinas"}, {"p": 5, "t": "SP3 · Alergia e cefalosporinas"}, {"p": 7, "t": "Resistência (quadro da aula)"}, {"p": 8, "t": "Divergências · doses · 10 frases"}, {"p": 9, "t": "Fluxograma do quadro"}] } ] },
+            toc: [{"p": 1, "t": "Como ela pensa"}, {"p": 2, "t": "SP1 · ITU e antissépticos"}, {"p": 3, "t": "SP2 · Sulfas e quinolonas"}, {"p": 4, "t": "SP3 · Mecanismo e penicilinas"}, {"p": 5, "t": "SP3 · Alergia e cefalosporinas"}, {"p": 7, "t": "Resistência (quadro da aula)"}, {"p": 8, "t": "Divergências · doses · 10 frases"}, {"p": 9, "t": "Fluxograma do quadro"}] },
+            { grupo: "Do alvo ao caso", label: "1 · A bactéria e os alvos", nativo: "pdf", pdf: "conteudo/uc15/farmaco/alvo/resumo-alvo-1-bacteria-e-alvos.pdf", thumbs: "conteudo/uc15/farmaco/alvo/thumbs-1/p-", ns: "uc15/farmaco/alvopdf1",
+              toc: [{"p": 1, "t": "Por que o antibiótico mata a bactéria e não mata você"}, {"p": 2, "t": "O envelope: Gram-positiva × Gram-negativa"}, {"p": 3, "t": "Os cinco alvos: o mapa inteiro"}, {"p": 4, "t": "Matar ou frear"}, {"p": 5, "t": "Como ela escolhe: três critérios e duas situações"}] },
+            { grupo: "Do alvo ao caso", label: "2 · Parede e membrana", nativo: "pdf", pdf: "conteudo/uc15/farmaco/alvo/resumo-alvo-2-parede-e-membrana.pdf", thumbs: "conteudo/uc15/farmaco/alvo/thumbs-2/p-", ns: "uc15/farmaco/alvopdf2",
+              toc: [{"p": 1, "t": "β-lactâmicos: um mecanismo para quatro famílias"}, {"p": 2, "t": "Penicilinas"}, {"p": 3, "t": "Cefalosporinas: a régua das gerações"}, {"p": 6, "t": "Carbapenêmicos e aztreonam"}, {"p": 6, "t": "Parede sem anel: vancomicina e fosfomicina"}, {"p": 7, "t": "Membrana: polimixina B e daptomicina"}] },
+            { grupo: "Do alvo ao caso", label: "3 · Ribossomo, DNA e folato", nativo: "pdf", pdf: "conteudo/uc15/farmaco/alvo/resumo-alvo-3-ribossomo-dna-folato.pdf", thumbs: "conteudo/uc15/farmaco/alvo/thumbs-3/p-", ns: "uc15/farmaco/alvopdf3",
+              toc: [{"p": 1, "t": "O ribossomo: duas subunidades, duas turmas"}, {"p": 1, "t": "30S: aminoglicosídeos"}, {"p": 2, "t": "30S: tetraciclinas e tigeciclina"}, {"p": 3, "t": "50S: macrolídeos, clindamicina e linezolida"}, {"p": 4, "t": "DNA: quinolonas"}, {"p": 5, "t": "DNA por radicais: metronidazol e nitrofurantoína"}, {"p": 5, "t": "Folato: as sulfas"}, {"p": 7, "t": "Tuberculose: quatro fármacos, quatro alvos"}, {"p": 8, "t": "O que atravessa as classes"}] },
+            { grupo: "Do alvo ao caso", label: "4 · Resistência", nativo: "pdf", pdf: "conteudo/uc15/farmaco/alvo/resumo-alvo-4-resistencia.pdf", thumbs: "conteudo/uc15/farmaco/alvo/thumbs-4/p-", ns: "uc15/farmaco/alvopdf4",
+              toc: [{"p": 1, "t": "Intrínseca × adquirida"}, {"p": 1, "t": "Os quatro jeitos de resistir"}, {"p": 2, "t": "Gram-negativas: a escada das β-lactamases"}, {"p": 3, "t": "S. aureus: três degraus"}, {"p": 5, "t": "Macrolídeo × clindamicina"}, {"p": 5, "t": "Ler o antibiograma: manter ou substituir"}] },
+            { grupo: "Do alvo ao caso", label: "5 · Casos de uso", nativo: "pdf", pdf: "conteudo/uc15/farmaco/alvo/resumo-alvo-5-casos.pdf", thumbs: "conteudo/uc15/farmaco/alvo/thumbs-5/p-", ns: "uc15/farmaco/alvopdf5",
+              toc: [{"p": 1, "t": "As seis perguntas, agora com resposta"}, {"p": 1, "t": "Alergia: imediata × tardia"}, {"p": 2, "t": "Infecção urinária"}, {"p": 4, "t": "Respiratório"}, {"p": 5, "t": "Pele e osso"}, {"p": 5, "t": "Anaeróbios e intestino"}, {"p": 6, "t": "IST, sífilis e toxoplasmose"}, {"p": 6, "t": "Hospital: o resumo de uma tela"}, {"p": 7, "t": "A discursiva “cite a 1ª escolha”"}, {"p": 7, "t": "Prescrição completa: as doses que ela cobra"}] },
+            { grupo: "Do alvo ao caso", label: "Denso · tudo em 3 páginas", nativo: "pdf", pdf: "conteudo/uc15/farmaco/alvo/resumo-alvo-denso.pdf", thumbs: "conteudo/uc15/farmaco/alvo/thumbs-denso/p-", ns: "uc15/farmaco/alvodenso",
+              toc: [{"p": 1, "t": "1 · O mapa: onde cada um age"}, {"p": 1, "t": "2 · Como ela escolhe"}, {"p": 1, "t": "3 · β-lactâmicos"}, {"p": 1, "t": "4 · Parede sem anel e membrana"}, {"p": 1, "t": "5 · Ribossomo: 30S e 50S"}, {"p": 2, "t": "6 · DNA e folato"}, {"p": 2, "t": "7 · Tuberculose"}, {"p": 2, "t": "8 · Por tema (questão “em bloco”)"}, {"p": 2, "t": "9 · Resistência"}, {"p": 2, "t": "10 · Casos: a escolha dela"}] } ] },
+          { id: "alvo", titulo: "Do alvo ao caso", itens: [
+            { label: "1 · A bactéria e os alvos", src: "uc15/farmaco/uc15-farmaco-alvo-1-bacteria-e-alvos.html" },
+            { label: "2 · Parede e membrana", src: "uc15/farmaco/uc15-farmaco-alvo-2-parede-e-membrana.html" },
+            { label: "3 · Ribossomo, DNA e folato", src: "uc15/farmaco/uc15-farmaco-alvo-3-ribossomo-dna-folato.html" },
+            { label: "4 · Resistência", src: "uc15/farmaco/uc15-farmaco-alvo-4-resistencia.html" },
+            { label: "5 · Casos de uso", src: "uc15/farmaco/uc15-farmaco-alvo-5-casos.html" } ] },
           { id: "jogo", titulo: "Jogo dos alvos", itens: [ { label: "Jogo dos alvos", src: "uc15/farmaco/uc15-farmaco-jogo-dos-alvos.html" } ] },
           { id: "raiox", titulo: "Raio-X", itens: [ { label: "Raio-X", nativo: "raiox", dir: "uc15/farmaco/central/" } ] },
           { id: "videos", titulo: "Videoaulas", itens: [ { label: "Videoaulas", nativo: "videos", ns: "uc15/farmaco", videos: [
